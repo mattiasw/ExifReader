@@ -1,7 +1,7 @@
 # Resolver matrix
 
 `resolver-matrix.mjs` packs the working tree, extracts it into a temporary
-consumer project and resolves twelve specifiers with the real tools:
+consumer project and resolves thirteen specifiers with the real tools:
 
 - `exifreader`
 - `exifreader/package.json`
@@ -14,6 +14,7 @@ consumer project and resolves twelve specifiers with the real tools:
 - `exifreader/core`
 - `exifreader/formats`
 - `exifreader/groups`
+- `exifreader/io`
 - `exifreader/tags/exif`
 - `exifreader/tags/mpf` (must fail; a tag subpath the exports map does not
   list)

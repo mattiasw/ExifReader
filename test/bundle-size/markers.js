@@ -29,7 +29,11 @@ const MODULE_MARKERS = {
     'errors.js': 'No Exif data',
     // Quoted, since the bare name is also an identifier in errors.js, image-header.js and core.js.
     'unsupported-format-error.js': '\'UnsupportedFormatError\'',
-    'file-loaders.js': 'Content-Range',
+    'file-loaders.js': 'Node http support is not available.',
+    'fetch-range.js': 'Content-Range',
+    'adaptive-loop.js': 'could not locate metadata in this file',
+    // A global only the data: decoder calls; minifiers keep its name.
+    'data-uri.js': 'encodeURIComponent',
     'image-header.js': 'Invalid image format',
     'load-auto.js': 'length: "auto" is not supported for this file type ',
     'loadview-pipeline.js': 'mpfImage',
@@ -89,8 +93,11 @@ const MODULE_MARKERS = {
 // The parsing core, whose markers have to be in every build. An absence here
 // also means the probe read an empty or wrong file.
 const ALWAYS_PRESENT_MODULES = [
+    'adaptive-loop.js',
+    'data-uri.js',
     'engine.js',
     'errors.js',
+    'fetch-range.js',
     'file-loaders.js',
     'image-header.js',
     'load-auto.js',
@@ -231,6 +238,7 @@ const SHARED_BY_SEVERAL_MODULES = 'shared by several build modules, so its prese
 const WRITER_MODULE = 'a writer module, never part of a reader bundle';
 const COMPOSABLE_TABLE_MODULE = 'a composable table module; the probes of the modules it imports speak for it';
 const COMPOSABLE_ENTRY_MODULE = 'the composable entry point; no custom build imports it';
+const IO_MODULE = 'imported only by the exifreader/io subpath, so no custom build reaches it';
 
 // Source files that are neither a marker owner nor in ALWAYS_PRESENT_MODULES.
 const UNPROBEABLE_REASONS = {
@@ -271,6 +279,7 @@ const UNPROBEABLE_REASONS = {
     'core.js': COMPOSABLE_ENTRY_MODULE,
     'exif-block-reader.js': NO_UNIQUE_LITERAL,
     'exif.js': COMPOSABLE_TABLE_MODULE,
+    'file.js': IO_MODULE,
     'formats.js': COMPOSABLE_TABLE_MODULE,
     'gif.js': COMPOSABLE_TABLE_MODULE,
     'gps.js': COMPOSABLE_TABLE_MODULE,
@@ -278,6 +287,7 @@ const UNPROBEABLE_REASONS = {
     'groups.js': COMPOSABLE_TABLE_MODULE,
     'heic.js': COMPOSABLE_TABLE_MODULE,
     'icc.js': COMPOSABLE_TABLE_MODULE,
+    'io.js': IO_MODULE,
     'iptc.js': COMPOSABLE_TABLE_MODULE,
     'iptc-block-reader.js': NO_UNIQUE_LITERAL,
     'iso-bmff-file-reader.js': COMPOSABLE_TABLE_MODULE,
@@ -288,9 +298,11 @@ const UNPROBEABLE_REASONS = {
     'pentax.js': COMPOSABLE_TABLE_MODULE,
     'photoshop.js': COMPOSABLE_TABLE_MODULE,
     'png.js': COMPOSABLE_TABLE_MODULE,
+    'ranged-load.js': IO_MODULE,
     'read-view.js': `the load pipeline, in every build since the entry point's loadView delegates to it, and ${NO_UNIQUE_LITERAL}`,
     'tag-binding-name.js': NO_UNIQUE_LITERAL,
     'tiff.js': COMPOSABLE_TABLE_MODULE,
+    'url.js': IO_MODULE,
     'value-budget.js': NO_UNIQUE_LITERAL,
     'webp.js': COMPOSABLE_TABLE_MODULE,
     'xmp.js': COMPOSABLE_TABLE_MODULE

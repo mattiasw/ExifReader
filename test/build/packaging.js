@@ -28,6 +28,7 @@ const SUBPATH_SPECIFIERS = [
     {specifier: 'exifreader/core', file: 'src/composable/core.js', shape: {createReader: 'function', errors: 'object', tagFilter: 'object'}},
     {specifier: 'exifreader/formats', file: 'src/composable/formats.js', shape: {jpeg: 'object', allFormats: 'object'}},
     {specifier: 'exifreader/groups', file: 'src/composable/groups.js', shape: {exif: 'object', allGroups: 'object'}},
+    {specifier: 'exifreader/io', file: 'src/composable/io.js', shape: {loadFromUrl: 'function', loadFromFile: 'function'}},
     {specifier: 'exifreader/tags/exif', file: 'src/composable/tags/exif.js', shape: {DateTimeOriginal: 'object'}},
     {specifier: 'exifreader/tags/iptc', file: 'src/composable/tags/iptc.js', shape: {ModelVersion: 'object'}}
 ];
@@ -35,6 +36,7 @@ const SUBPATH_TYPE_FILES = [
     'src/composable/core.d.ts',
     'src/composable/formats.d.ts',
     'src/composable/groups.d.ts',
+    'src/composable/io.d.ts',
     'src/composable/tags/exif.d.ts',
     'src/composable/tags/iptc.d.ts'
 ];

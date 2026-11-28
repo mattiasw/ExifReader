@@ -120,7 +120,9 @@ const ALLOWED_MODULES = {
     'composable-jpeg-exif': CORE.concat(JPEG, EXIF_GROUP),
     'composable-jpeg-iptc-byline': CORE.concat(JPEG, ['iptc-tags.js']),
     'composable-jpeg-xmp': CORE.concat(JPEG, XMP_GROUP),
-    'composable-tiff-gps': CORE
+    'composable-tiff-gps': CORE,
+    'composable-io-url': CORE.concat(JPEG, ['fetch-range.js', 'adaptive-loop.js', 'data-uri.js']),
+    'composable-io-file': CORE.concat(JPEG, ['adaptive-loop.js'])
 };
 
 // An absence proves nothing about a string no bundle ever holds, so each marker
@@ -209,9 +211,30 @@ const CORRECTNESS_CHECKS = [
 
 // A real file too, since crafted bytes cannot show that a real segment layout
 // still parses. Only the one tag is compared, in its group for a composable reader.
+// An io consumer reads the file through its io function: from a blob: URL, which
+// Node's fetch answers with ranges, from a data: URL, or from its path.
 const FIXTURE_CHECKS = [
     {id: 'composable-jpeg-exif', group: 'exif', tag: 'DateTimeDigitized', description: '2011:06:28 12:06:14'},
-    {id: 'legacy-stock', tag: 'DateTimeDigitized', description: '2011:06:28 12:06:14'}
+    {id: 'legacy-stock', tag: 'DateTimeDigitized', description: '2011:06:28 12:06:14'},
+    {
+        id: 'composable-io-url',
+        io: 'loadFromUrl',
+        input: 'blob: URL',
+        options: {length: 'auto', includeOffsets: true},
+        group: 'file',
+        tag: 'FileType',
+        description: 'JPEG'
+    },
+    {id: 'composable-io-url', io: 'loadFromUrl', input: 'data: URL', group: 'file', tag: 'FileType', description: 'JPEG'},
+    {
+        id: 'composable-io-file',
+        io: 'loadFromFile',
+        input: 'path',
+        options: {length: 'auto', includeOffsets: true},
+        group: 'file',
+        tag: 'FileType',
+        description: 'JPEG'
+    }
 ];
 
 main().catch((error) => {
@@ -513,12 +536,31 @@ async function checkCorrectness(bundles) {
             failures.push(...compareGroups(name, result, check.tags));
         }
         for (const check of FIXTURE_CHECKS) {
-            const name = `${check.id} (${bundler}) on test.jpg`;
-            const result = await loadThrough(bundles[bundler][check.id], fixture);
-            failures.push(...compareTags(name, getGroupResult(result, check.group), {[check.tag]: check.description}, {exact: false}));
+            const name = `${check.id} (${bundler}) on test.jpg${check.io ? ` through ${check.io} from a ${check.input}` : ''}`;
+            const input = getFixtureInput(check.input, fixture);
+            try {
+                const result = await loadThrough(bundles[bundler][check.id], input.data, check.options, false, check.io);
+                failures.push(...compareTags(name, getGroupResult(result, check.group), {[check.tag]: check.description}, {exact: false}));
+            } finally {
+                input.release();
+            }
         }
     }
     return failures;
+}
+
+function getFixtureInput(kind, fixture) {
+    if (kind === 'blob: URL') {
+        const blobUrl = URL.createObjectURL(new Blob([fixture]));
+        return {data: blobUrl, release: () => URL.revokeObjectURL(blobUrl)};
+    }
+    if (kind === 'data: URL') {
+        return {data: 'data:image/jpeg;base64,' + fixture.toString('base64'), release: () => undefined};
+    }
+    if (kind === 'path') {
+        return {data: FIXTURE, release: () => undefined};
+    }
+    return {data: fixture, release: () => undefined};
 }
 
 // A function, so the ES module it needs is required only when the checks run.
@@ -527,9 +569,10 @@ function getJpegWithXmp() {
     return getJpeg(getXmpSegment(XMP_PACKET));
 }
 
-// Composable consumers export a reader, the legacy one a loadTags function.
+// Composable consumers export a reader, the legacy one a loadTags function. An
+// io consumer also exports the io function `io` names, called with its reader.
 // A reader that composed the xmp group finds the DOM parser as a global when it loads.
-async function loadThrough(bundle, data, options, domParser) {
+async function loadThrough(bundle, data, options, domParser, io) {
     let restore;
     try {
         if (domParser) {
@@ -537,7 +580,7 @@ async function loadThrough(bundle, data, options, domParser) {
             restore = swapProperties(globalThis, {DOMParser: require('@xmldom/xmldom').DOMParser});
         }
         const consumer = require(bundle.filePath);
-        const tags = consumer.reader ? await consumer.reader.load(data, options) : await consumer.loadTags(data);
+        const tags = await loadWith(consumer, data, options, io);
         return {tags};
     } catch (error) {
         return {error};
@@ -546,6 +589,13 @@ async function loadThrough(bundle, data, options, domParser) {
             restore();
         }
     }
+}
+
+function loadWith(consumer, data, options, io) {
+    if (io) {
+        return consumer[io](consumer.reader, data, options);
+    }
+    return consumer.reader ? consumer.reader.load(data, options) : consumer.loadTags(data);
 }
 
 function compareGroups(name, result, expected) {

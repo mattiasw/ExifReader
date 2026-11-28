@@ -119,7 +119,8 @@ After that, the transpiled, concatenated and minified ES5 file will be in the
 
 Type definitions for TypeScript are included in the package. Each subpath of
 the [composable API](#composable-api) (`exifreader/core`, `exifreader/formats`,
-`exifreader/groups`, `exifreader/tags/exif` and `exifreader/tags/iptc`) ships
+`exifreader/groups`, `exifreader/io`, `exifreader/tags/exif` and
+`exifreader/tags/iptc`) ships
 its own definitions next to its module, which TypeScript finds with
 `moduleResolution` set to `bundler`, `node16` or `nodenext`. A CommonJS file
 can import them only with `module` set to `nodenext` or `node20` (see
@@ -1004,6 +1005,7 @@ XMP tag of the same name replaces it, as it does in `ExifReader.load`.
 | `exifreader/core` | `createReader`, `errors` (`UnsupportedFormatError`), `tagFilter` |
 | `exifreader/formats` | `tiff`, `jpeg`, `png`, `heic`, `avif`, `jxl`, `webp`, `gif`, `xml` (XMP sidecar files; returns only `FileType` without `xmp` in `groups`), `allFormats` |
 | `exifreader/groups` | `exif`, `iptc`, `xmp`, `icc`, `photoshop`, `mpf`, `makerNotes`, `canon`, `pentax`, `gps`, `composite`, `thumbnail`, `allGroups`, `createMakerNoteDecoder` |
+| `exifreader/io` | `loadFromUrl`, `loadFromFile` (see **Reading a URL or a file**) |
 | `exifreader/tags/exif`, `exifreader/tags/iptc` | One export per tag, named after the tag with every character that cannot be in a JavaScript name removed and the letter after it upper-cased (`By-line` becomes `ByLine`, `GPS Info IFD Pointer` becomes `GPSInfoIFDPointer`) |
 
 `makerNotes` holds every maker note decoder and grows with new releases.
@@ -1077,15 +1079,15 @@ these arrays skips parsing but does not shrink the bundle, since the bundler
 cannot see which entries you keep. Import by name instead. Composing `heic`
 without `avif` saves little (under 0.1 KiB).
 
-**Loading.** `reader.load` takes the image bytes or a `Blob` or `File`:
+**Loading.** `reader.load` takes the image bytes or a `Blob` or `File`, and
+the two functions of `exifreader/io` read a URL or a file with a reader:
 
 | You have | Call |
 |---|---|
 | A `File` from `<input type="file">` | `reader.load(file)`; for the first n bytes, `reader.load(file.slice(0, n))` |
-| A path in Node | `reader.load(await readFile(path))` (`readFile` from `node:fs/promises`) |
-| A path in Node, the first n bytes only | `reader.load((await openAsBlob(path)).slice(0, n))` (`openAsBlob` from `node:fs`) |
-| A path in Bun | `reader.load(Bun.file(path))` |
-| A URL | `reader.load(await (await fetch(url)).arrayBuffer())` |
+| A path or a `file:` URL in Node, Bun or Deno | `loadFromFile(reader, path)` (Node 22.17 or later on Node 22, or Node 24 or later); or `reader.load(await readFile(path))` (`readFile` from `node:fs/promises`); in Bun, `reader.load(Bun.file(path))` |
+| An http, https or blob: URL | `loadFromUrl(reader, url, {fetch})` (`fetch` is optional); or `reader.load(await (await fetch(url)).arrayBuffer())` |
+| A URL in a worker runtime (Cloudflare Workers and the like) | `loadFromUrl(reader, url)`; `loadFromFile` rejects there with `Node file system support is not available.` |
 | A `Response` | `reader.load(await response.arrayBuffer())` |
 | A `ReadableStream` | `reader.load(await new Response(stream).arrayBuffer())` |
 | Bytes: an `ArrayBuffer`, `SharedArrayBuffer`, `DataView`, typed array such as `Uint8Array`, or Node `Buffer` | `reader.load(bytes)` |
@@ -1099,6 +1101,113 @@ the first four take only `true`, `false` or `undefined`, and any other value
 rejects.
 `expanded: false` gives the flat output, and `includeOffsets` needs no
 `expanded` (it does nothing with `expanded: false`).
+
+**Reading a URL or a file (`exifreader/io`).** `reader.load` never turns a
+string into a request or a file read. The two functions of `exifreader/io` do,
+and take the reader first:
+
+```javascript
+import {createReader} from 'exifreader/core';
+import {jpeg, heic} from 'exifreader/formats';
+import {exif} from 'exifreader/groups';
+import {loadFromUrl, loadFromFile} from 'exifreader/io';
+
+const reader = createReader({formats: [jpeg, heic], groups: [exif]});
+const fromUrl = await loadFromUrl(reader, 'https://example.com/image.jpg');
+const fromFile = await loadFromFile(reader, '/path/to/image.jpg');
+```
+
+`loadFromUrl(reader, url, options)` takes a string or a `URL`, resolved as
+`fetch` resolves it (in a browser against the page's URL). It fetches http,
+https and blob: URLs and decodes data: URLs itself. A file: URL rejects:
+read it with `loadFromFile`, as a `URL` object (`new URL(url)`), since a string
+there is a path. `loadFromFile(reader, path, options)` takes a path as `node:fs`
+reads it, or a file: `URL`, and reads it with `fs.openAsBlob`, so it needs
+Node 22.17 or later on Node 22, or Node 24 or later.
+
+Both take the options of `reader.load`, plus `length`, and return a Promise of
+what `reader.load` returns: grouped output by default, flat with
+`expanded: false`. They never throw; every failure is a rejection. `reader.load`
+checks its own options after the bytes are read, so an option it does not take
+rejects only then.
+
+- Without `length`, or with `length: null`, the whole file is read.
+- `length: n`, a finite number of 0 or more, reads the first n bytes (rounded
+  down). A data: URL is decoded and parsed whole whatever `length` says.
+- `length: 'auto'` reads only as much of the file as its metadata needs, as in
+  [`ExifReader.load`](#read-only-the-metadata-bytes-length-auto). It needs
+  `includeOffsets: true`, and `expanded` left out or `true`. The result's
+  `metadataRange` then also has `buffer` (an `ArrayBuffer` of the bytes up to
+  `metadataRange.end`), `fetched` and `requests`.
+
+Only a numeric `length` limits how many bytes are read from a server:
+`length: 'auto'` or no `length` reads as much as the server sends. A data: URL
+or a file has no limit beyond what you pass.
+
+In Node 20 and 22, `fetch` answers each ranged read of a blob: URL with one
+byte too few, so there `length: n` reads one byte less of a blob: URL and
+`length: 'auto'` can reject. Read a blob: URL whole in those versions, or pass
+the `Blob` itself to `reader.load`.
+
+**Validate what you did not choose.** `loadFromUrl` fetches any http, https or
+blob: URL it gets, as `fetch(url)` would, and refuses no host, so an
+application must validate URLs it did not choose. In the same way,
+`loadFromFile` reads any path `node:fs` can read (`..`, absolute paths,
+symbolic links and, on Windows, network paths such as `\\server\share\a.jpg`
+or `new URL('file://server/share/a.jpg')` included), so an application must
+validate paths it did not choose.
+
+The `fetch` option of `loadFromUrl` is a function called as
+`fetch(url, init)` for every request, never for a data: URL; without it the
+global `fetch` is used. It is where such a check goes. This wrapper allows only
+some host names and refuses redirects (which could lead to another host):
+
+```javascript
+const allowedHosts = ['images.example.com', 'cdn.example.com'];
+
+function fetchAllowedHosts(url, init) {
+    if (!allowedHosts.includes(new URL(url).hostname)) {
+        return Promise.reject(new Error(`Host not allowed: ${url}`));
+    }
+    return fetch(url, {...init, redirect: 'error'});
+}
+
+const tags = await loadFromUrl(reader, url, {fetch: fetchAllowedHosts, length: 'auto', includeOffsets: true});
+```
+
+Pass `init` on as above. If you set headers of your own, merge `init.headers`
+into them (`headers: {...init.headers, ...yours}`): replacing them drops the
+`Range` header, and each read of `length: 'auto'` then starts again from the
+first byte of the file, without an error. A host name allowlist does not see
+what the name resolves to, so an allowed name that resolves to a private
+address still passes it.
+
+`loadFromUrl` has no timeout of its own: while a server keeps a response open,
+its Promise stays pending. Pass a signal in the wrapper to set one, for example
+`fetch(url, {...init, signal: AbortSignal.timeout(10000)})`.
+
+In Node, the IP address a request connects to can be checked with
+[node-fetch](https://github.com/node-fetch/node-fetch) and
+[request-filtering-agent](https://github.com/azu/request-filtering-agent),
+which by default refuses a connection to a private or meta IP address (such as
+`10.0.0.1` or `0.0.0.0`), checked after the DNS lookup:
+
+```javascript
+import nodeFetch from 'node-fetch';
+import {RequestFilteringHttpAgent, RequestFilteringHttpsAgent} from 'request-filtering-agent';
+
+const httpAgent = new RequestFilteringHttpAgent();
+const httpsAgent = new RequestFilteringHttpsAgent();
+// A function of the URL, so a redirect to the other protocol is filtered too.
+const agent = (parsedUrl) => (parsedUrl.protocol === 'http:' ? httpAgent : httpsAgent);
+
+const tags = await loadFromUrl(reader, url, {fetch: (requestUrl, init) => nodeFetch(requestUrl, {...init, agent})});
+```
+
+request-filtering-agent does not work with Node's built-in `fetch`, since that
+`fetch` (undici) ignores `agent`. A `fetch` whose `Response` body is not a web
+`ReadableStream`, such as node-fetch's Node stream, makes `length: n` read the
+whole body and then cut it.
 
 **Errors.** Input that no composed format recognizes rejects with
 `UnsupportedFormatError`, so a reader of JPEG files only rejects a PNG file
@@ -1211,8 +1320,9 @@ package's `exports` map. They work with webpack 5, Vite, Rollup with
 `@rollup/plugin-node-resolve`, esbuild, Parcel 2 with `packageExports` enabled,
 Bun, Deno, Metro 0.82 (React Native 0.79), TypeScript with `moduleResolution`
 set to `bundler`, `node16` or `nodenext`, and Node with `import` (`require()`
-needs Node 20.19 or later on Node 20, or 22.12 or later). Some toolchains need
-extra setup or have limits:
+needs Node 20.19 or later on Node 20, or 22.12 or later; `loadFromFile` from
+`exifreader/io` needs Node 22.17 or later on Node 22, or Node 24 or later).
+Some toolchains need extra setup or have limits:
 
 - **TypeScript.** A CommonJS importer (a `.cts` file, or a `.ts` file in a
   package without `"type": "module"`) gets TS1479 on the subpath imports with
@@ -1249,6 +1359,9 @@ describes them the same way. What differs when you move over from
 | Return value | The tags, or a Promise when it loads the file or with `async: true` | Always a Promise |
 | Input | Bytes, a `File`, a path or a URL | Bytes, a `Blob` or a `File` (see **Loading** for a path or a URL) |
 | Part of a file | The `length` option | Slice it first: `reader.load(file.slice(0, n))` |
+| A URL | `ExifReader.load(url, {length})` | `loadFromUrl(reader, url, {length})` from `exifreader/io` |
+| A path | `ExifReader.load(path, {length})` | `loadFromFile(reader, path, {length})` from `exifreader/io` |
+| `length: 'auto'` | Needs `expanded: true` and `includeOffsets: true` | Needs `includeOffsets: true`, in `loadFromUrl` and `loadFromFile` |
 | `domParser` and `decompress` | Options of `load` | Passed to `createReader` |
 | XMP outside browsers | Looks for `@xmldom/xmldom` when no `domParser` is given | Needs `domParser`; nothing is looked up |
 | `includeTags` and `excludeTags` | Always available | Need `tagFilter` from `exifreader/core` in `createReader` |

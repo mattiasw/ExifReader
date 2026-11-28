@@ -15,6 +15,7 @@ import { DateTimeOriginal, LensSpecification, ApplicationNotes } from "exifreade
 import { ModelVersion, Keywords, Headline } from "exifreader/tags/iptc";
 import type * as ExifTagModule from "exifreader/tags/exif";
 import type * as IptcTagModule from "exifreader/tags/iptc";
+import { loadFromUrl, loadFromFile } from "exifreader/io";
 
 // Plain assignment cannot tell Promise<Tags> from Promise<ExpandedTags>: Tags is assignable to ExpandedTags.
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
@@ -514,6 +515,74 @@ jpegExifReader.load(new ArrayBuffer(0), { expanded: false, includeOffsets: true 
 // @ts-expect-error
 jpegExifReader.load(new ArrayBuffer(0), { madeUpOption: true });
 
+// exifreader/io returns what the reader's load returns: grouped by default, flat with expanded: false.
+const urlGrouped = await loadFromUrl(jpegExifReader, "https://example.test/a.jpg");
+const urlGroupedIsGrouped: Equal<typeof urlGrouped, typeof jpegExif> = true;
+const urlNumeric = await loadFromUrl(jpegExifReader, new URL("https://example.test/a.jpg"), { length: 128 });
+const urlNumericIsGrouped: Equal<typeof urlNumeric, typeof jpegExif> = true;
+const urlOffsets = await loadFromUrl(jpegExifReader, "https://example.test/a.jpg", { includeOffsets: true });
+const urlOffsetsIsOffsets: Equal<typeof urlOffsets, typeof jpegExifOffsets> = true;
+const urlFlat = await loadFromUrl(jpegExifReader, "https://example.test/a.jpg", { expanded: false, length: 128 });
+const urlFlatIsTags: Equal<typeof urlFlat, CoreTags> = true;
+const urlEither = await loadFromUrl(jpegExifReader, "https://example.test/a.jpg", unfilteredOptions);
+const urlEitherIsEither: Equal<typeof urlEither, CoreTags | typeof jpegExifOffsets> = true;
+const urlAuto = await loadFromUrl(jpegExifReader, "https://example.test/a.jpg", { length: "auto", includeOffsets: true });
+const urlAutoKeys: Equal<keyof typeof urlAuto, "file" | "jfif" | "exif" | "metadataRange"> = true;
+const urlAutoBuffer: Equal<typeof urlAuto.metadataRange.buffer, ArrayBuffer> = true;
+const urlAutoFetched: Equal<typeof urlAuto.metadataRange.fetched, number> = true;
+const urlAutoRequests: Equal<typeof urlAuto.metadataRange.requests, number> = true;
+const urlAutoEnd: Equal<typeof urlAuto.metadataRange.end, number> = true;
+const urlAutoExpanded = await loadFromUrl(reader, "https://example.test/a.jpg", { length: "auto", expanded: true, includeOffsets: true });
+const urlAutoExpandedRequests: Equal<typeof urlAutoExpanded.metadataRange.requests, number> = true;
+const fileGrouped = await loadFromFile(jpegExifReader, "a.jpg");
+const fileGroupedIsGrouped: Equal<typeof fileGrouped, typeof jpegExif> = true;
+const fileUrl = await loadFromFile(jpegExifReader, new URL("file:///a.jpg"), { length: 128 });
+const fileUrlIsGrouped: Equal<typeof fileUrl, typeof jpegExif> = true;
+// A null length reads the whole file, as an undefined one does.
+const urlNullLength = await loadFromUrl(jpegExifReader, "https://example.test/a.jpg", { length: null });
+const urlNullLengthIsGrouped: Equal<typeof urlNullLength, typeof jpegExif> = true;
+const fileNullLength = await loadFromFile(jpegExifReader, "a.jpg", { length: null });
+const fileNullLengthIsGrouped: Equal<typeof fileNullLength, typeof jpegExif> = true;
+const fileFlat = await loadFromFile(jpegExifReader, "a.jpg", { expanded: false });
+const fileFlatIsTags: Equal<typeof fileFlat, CoreTags> = true;
+const fileAuto = await loadFromFile(jpegExifReader, "a.jpg", { length: "auto", includeOffsets: true });
+const fileAutoBuffer: Equal<typeof fileAuto.metadataRange.buffer, ArrayBuffer> = true;
+const fileAutoFetched: Equal<typeof fileAuto.metadataRange.fetched, number> = true;
+const fileAutoRequests: Equal<typeof fileAuto.metadataRange.requests, number> = true;
+// The fetch option takes the global fetch and a wrapper narrower than it.
+const narrowFetch = (url: string, init?: RequestInit): Promise<Response> => fetch(url, init);
+loadFromUrl(reader, "https://example.test/a.jpg", { fetch: globalThis.fetch });
+loadFromUrl(reader, "https://example.test/a.jpg", { fetch: narrowFetch, length: "auto", includeOffsets: true });
+// It takes the fetch of another library, such as node-fetch, whose Response and RequestInit are its own.
+declare function libraryFetch(
+    url: string,
+    init?: { method?: string; headers?: Record<string, string>; body?: Uint8Array | null; agent?: unknown },
+): Promise<{ status: number; statusText: string; headers: { get(name: string): string | null }; body: unknown; arrayBuffer(): Promise<ArrayBuffer> }>;
+loadFromUrl(reader, "https://example.test/a.jpg", { fetch: (requestUrl, init) => libraryFetch(requestUrl, { ...init, agent: {} }) });
+// @ts-expect-error
+loadFromUrl(reader, "https://example.test/a.jpg", { fetch: (requestUrl: string) => Promise.resolve(requestUrl) });
+loadFromUrl(filteredReader, "https://example.test/a.jpg", { includeTags: { exif: true } });
+// @ts-expect-error
+loadFromUrl({}, "https://example.test/a.jpg");
+// @ts-expect-error
+loadFromFile({ load: 1 }, "a.jpg");
+// @ts-expect-error
+loadFromUrl(reader, "https://example.test/a.jpg", { length: "100" });
+// @ts-expect-error
+loadFromFile(reader, "a.jpg", { length: "100" });
+// @ts-expect-error
+loadFromFile(reader, "a.jpg", { fetch: globalThis.fetch });
+// @ts-expect-error
+loadFromUrl(reader, "https://example.test/a.jpg", { length: "auto" });
+// @ts-expect-error
+loadFromUrl(reader, "https://example.test/a.jpg", { length: "auto", includeOffsets: true, expanded: false });
+// @ts-expect-error
+loadFromFile(reader, "a.jpg", { length: "auto", includeOffsets: false });
+// @ts-expect-error
+loadFromUrl(reader, "https://example.test/a.jpg", { madeUpOption: true });
+// @ts-expect-error
+loadFromUrl(jpegExifReader, "https://example.test/a.jpg", { includeTags: { exif: true } });
+
 export {
     reader,
     filteredReader,
@@ -574,5 +643,23 @@ export {
     branchBig,
     asyncBoundedLater,
     interfaceNamed,
-    canonAsDecoder
+    canonAsDecoder,
+    urlGroupedIsGrouped,
+    urlNumericIsGrouped,
+    urlOffsetsIsOffsets,
+    urlFlatIsTags,
+    urlEitherIsEither,
+    urlAutoKeys,
+    urlAutoBuffer,
+    urlAutoFetched,
+    urlAutoRequests,
+    urlAutoEnd,
+    urlAutoExpandedRequests,
+    fileGroupedIsGrouped,
+    fileUrlIsGrouped,
+    fileFlatIsTags,
+    fileAutoBuffer,
+    fileAutoFetched,
+    fileAutoRequests,
+    narrowFetch
 };

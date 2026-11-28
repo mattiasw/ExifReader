@@ -37,6 +37,9 @@
       "groups": [
         "./src/composable/groups.d.ts"
       ],
+      "io": [
+        "./src/composable/io.d.ts"
+      ],
       "tags/exif": [
         "./src/composable/tags/exif.d.ts"
       ],
@@ -72,6 +75,10 @@
     "./groups": {
       "types": "./src/composable/groups.d.ts",
       "default": "./src/composable/groups.js"
+    },
+    "./io": {
+      "types": "./src/composable/io.d.ts",
+      "default": "./src/composable/io.js"
     },
     "./tags/exif": {
       "types": "./src/composable/tags/exif.d.ts",
