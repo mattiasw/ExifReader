@@ -21,6 +21,7 @@ const SPECIFIERS = [
     'exifreader/core',
     'exifreader/formats',
     'exifreader/groups',
+    'exifreader/io',
     'exifreader/tags/exif',
     'exifreader/tags/mpf'
 ];

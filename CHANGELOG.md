@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `exifreader/io` for the composable API, with `loadFromUrl(reader, url,
+  options)` and `loadFromFile(reader, path, options)`. They take a reader from
+  `createReader` and its load options, plus `length` (a number, or `'auto'`
+  with `includeOffsets: true`). `loadFromUrl` reads http, https, blob: and
+  data: URLs, with a `fetch` option for a fetch function of your own, for
+  example one that checks the URL. `loadFromFile` reads a path or a file: URL
+  with `fs.openAsBlob`, so it needs Node 22.17 or later on Node 22, or Node 24
+  or later. See the README section on reading a URL or a file.
+
 ## [4.57.0] - 2026-11-28
 
 ### Added

@@ -17,9 +17,9 @@ import {
     loadFile,
     loadFileObject,
     nodeGetRange,
-    readFileObjectRange,
-    HTTP_STATUS_RANGE_NOT_SATISFIABLE
+    readFileObjectRange
 } from '../../src/file-loaders.js';
+import {HTTP_STATUS_RANGE_NOT_SATISFIABLE} from '../../src/fetch-range.js';
 import {swapProperties} from './test-utils.js';
 
 describe('file-loaders', () => {
@@ -269,455 +269,31 @@ describe('file-loaders', () => {
     });
 
     describe('fetchRange', () => {
-        let originalFetch;
-
-        beforeEach(() => {
-            originalFetch = global.fetch;
-        });
+        let restore;
 
         afterEach(() => {
-            global.fetch = originalFetch;
+            restore();
         });
 
-        function stubFetch(response) {
-            global.fetch = () => Promise.resolve(response);
-        }
-
-        function stubRecordingFetch(response) {
-            const requests = [];
-            global.fetch = (url, options) => {
-                requests.push(options);
-                return Promise.resolve(response);
-            };
-            return requests;
-        }
-
-        it('should make no request and resolve with an empty buffer for an empty range', async () => {
-            const requests = stubRecordingFetch({status: 200, headers: {get: () => null}, arrayBuffer: () => new ArrayBuffer(8)});
-
-            const result = await fetchRange('https://domain.com/image.jpg', {start: 0, end: 0, maxBytes: 0});
-
-            expect(requests).to.have.length(0);
-            expect(result.buffer).to.be.an.instanceOf(ArrayBuffer);
-            expect(result.buffer.byteLength).to.equal(0);
-            expect(result.totalSize).to.equal(undefined);
-            expect(result.status).to.equal(undefined);
-        });
-
-        it('should make no request for a range that ends before it starts', async () => {
-            const requests = stubRecordingFetch({status: 200, headers: {get: () => null}, arrayBuffer: () => new ArrayBuffer(8)});
-
-            const result = await fetchRange('https://domain.com/image.jpg', {start: 10, end: 5});
-
-            expect(requests).to.have.length(0);
-            expect(result.buffer.byteLength).to.equal(0);
-        });
-
-        it('should send the range header for a one-byte range', async () => {
-            const requests = stubRecordingFetch({status: 206, headers: {get: () => null}, arrayBuffer: () => new Uint8Array([7]).buffer});
-
-            const result = await fetchRange('https://domain.com/image.jpg', {start: 0, end: 1});
-
-            expect(requests).to.have.length(1);
-            expect(requests[0].headers.range).to.equal('bytes=0-0');
-            expect(Array.from(new Uint8Array(result.buffer))).to.deep.equal([7]);
-        });
-
-        it('should reject with an Error containing the status on a 404 response and cancel the body', async () => {
-            const stream = stubStreamBody([bytesFrom(0, 8)]);
-            stubFetch({
-                status: 404,
-                statusText: 'Not Found',
-                headers: {get: () => null},
-                body: stream.body,
+        it('should call the global fetch looked up at call time, detached, with the range', async () => {
+            const calls = [];
+            restore = swapProperties(globalThis, {
+                fetch(url, init) {
+                    calls.push({self: this, url, init});
+                    return Promise.resolve({status: 206, headers: {get: () => null}, arrayBuffer: () => new ArrayBuffer(4)});
+                }
             });
 
-            const error = await rejectionOf(fetchRange('https://domain.com/missing.jpg'));
-            await new Promise(setImmediate);
+            const result = await fetchRange('https://domain.com/image.jpg', {start: 4, end: 8, maxBytes: 8});
 
-            expect(error).to.be.an('error');
-            expect(error.message).to.equal('Could not fetch file: 404 Not Found');
-            expect(stream.state.cancelled).to.equal(true);
-            expect(stream.state.reads).to.equal(0);
-        });
-
-        it('should reject on a 500 response, trimming an empty statusText, and cancel the body', async () => {
-            const stream = stubStreamBody([bytesFrom(0, 8)]);
-            stubFetch({
-                status: 500,
-                statusText: '',
-                headers: {get: () => null},
-                body: stream.body,
-            });
-
-            const error = await rejectionOf(fetchRange('https://domain.com/image.jpg'));
-            await new Promise(setImmediate);
-
-            expect(error).to.be.an('error');
-            expect(error.message).to.equal('Could not fetch file: 500');
-            expect(stream.state.cancelled).to.equal(true);
-            expect(stream.state.reads).to.equal(0);
-        });
-
-        it('should reject with the status error when a rejected response has no body', async () => {
-            stubFetch({
-                status: 503,
-                statusText: 'Service Unavailable',
-                headers: {get: () => null},
-            });
-
-            const error = await rejectionOf(fetchRange('https://domain.com/image.jpg'));
-
-            expect(error.message).to.equal('Could not fetch file: 503 Service Unavailable');
-        });
-
-        it('should reject with the status error when cancelling the body throws', async () => {
-            const stream = stubStreamBody([bytesFrom(0, 8)], {
-                cancel: () => {
-                    throw new Error('cancel failed');
-                },
-            });
-            stubFetch({status: 500, statusText: 'Internal Server Error', headers: {get: () => null}, body: stream.body});
-
-            const error = await rejectionOf(fetchRange('https://domain.com/image.jpg'));
-            await new Promise(setImmediate);
-
-            expect(error.message).to.equal('Could not fetch file: 500 Internal Server Error');
-            expect(stream.state.cancelled).to.equal(true);
-        });
-
-        it('should reject with the status error when cancelling the body rejects', async () => {
-            const stream = stubStreamBody([bytesFrom(0, 8)], {cancel: () => Promise.reject(new Error('cancel failed'))});
-            stubFetch({status: 500, statusText: 'Internal Server Error', headers: {get: () => null}, body: stream.body});
-            let unhandled;
-            const onUnhandled = (reason) => {
-                unhandled = reason;
-            };
-            process.once('unhandledRejection', onUnhandled);
-
-            try {
-                const error = await rejectionOf(fetchRange('https://domain.com/image.jpg'));
-                await new Promise(setImmediate);
-
-                expect(error.message).to.equal('Could not fetch file: 500 Internal Server Error');
-                expect(stream.state.cancelled).to.equal(true);
-                expect(unhandled).to.equal(undefined);
-            } finally {
-                process.removeListener('unhandledRejection', onUnhandled);
-            }
-        });
-
-        it('should resolve with status 416 so the adaptive loop can fall back', async () => {
-            stubFetch({
-                status: HTTP_STATUS_RANGE_NOT_SATISFIABLE,
-                statusText: 'Range Not Satisfiable',
-                headers: {get: () => null},
-                arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)),
-            });
-
-            const result = await fetchRange('https://domain.com/image.jpg', {start: 100, end: 200});
-
-            // 416 must resolve (not reject) and surface the status so the
-            // adaptive loop can fall back to a full read. The body is not read.
-            expect(result.status).to.equal(HTTP_STATUS_RANGE_NOT_SATISFIABLE);
-            expect(result.buffer).to.be.an.instanceOf(ArrayBuffer);
-            expect(result.buffer.byteLength).to.equal(0);
-        });
-
-        it('should resolve with the body on a 2xx response', async () => {
-            stubFetch({
-                status: 206,
-                statusText: 'Partial Content',
-                headers: {get: () => null},
-                arrayBuffer: () => Promise.resolve(new ArrayBuffer(16)),
-            });
-
-            const result = await fetchRange('https://domain.com/image.jpg', {start: 0, end: 16});
-
+            expect(calls).to.deep.equal([{
+                self: undefined,
+                url: 'https://domain.com/image.jpg',
+                init: {method: 'GET', headers: {range: 'bytes=4-7'}}
+            }]);
             expect(result.status).to.equal(206);
-            expect(result.buffer.byteLength).to.equal(16);
+            expect(result.buffer.byteLength).to.equal(4);
         });
-
-        it('should resolve when the response has no numeric status', async () => {
-            stubFetch({
-                arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)),
-            });
-
-            const result = await fetchRange('https://domain.com/image.jpg');
-
-            expect(result.status).to.equal(undefined);
-            expect(result.buffer.byteLength).to.equal(8);
-        });
-
-        it('should cap a 206 body longer than maxBytes and cancel the stream', async () => {
-            const stream = stubStreamBody([bytesFrom(0, 6), bytesFrom(6, 6)]);
-            stubFetch({status: 206, headers: {get: () => null}, body: stream.body});
-
-            const result = await fetchRange('https://domain.com/image.jpg', {start: 0, end: 8, maxBytes: 8});
-
-            expect(result.status).to.equal(206);
-            expect(Array.from(new Uint8Array(result.buffer))).to.deep.equal(Array.from(bytesFrom(0, 8)));
-            expect(stream.state.cancelled).to.equal(true);
-        });
-
-        it('should cap a body that has no stream to the first maxBytes bytes', async () => {
-            stubFetch({status: 200, headers: {get: () => null}, arrayBuffer: () => Promise.resolve(bytesFrom(0, 64).buffer)});
-
-            const result = await fetchRange('https://domain.com/image.jpg', {maxBytes: 10});
-
-            expect(result.buffer).to.be.an.instanceOf(ArrayBuffer);
-            expect(Array.from(new Uint8Array(result.buffer))).to.deep.equal(Array.from(bytesFrom(0, 10)));
-        });
-
-        it('should resolve with the whole stream body when it is shorter than maxBytes', async () => {
-            const stream = stubStreamBody([bytesFrom(0, 5)]);
-            stubFetch({status: 200, headers: {get: () => null}, body: stream.body});
-
-            const result = await fetchRange('https://domain.com/image.jpg', {maxBytes: 10});
-
-            expect(Array.from(new Uint8Array(result.buffer))).to.deep.equal(Array.from(bytesFrom(0, 5)));
-            expect(result.buffer.byteLength).to.equal(5);
-            expect(stream.state.cancelled).to.equal(false);
-        });
-
-        it('should reassemble many small chunks in order up to maxBytes', async () => {
-            const sizes = [1, 2, 3, 5000, 7, 4000, 2000];
-            const chunks = [];
-            let offset = 0;
-            for (const size of sizes) {
-                chunks.push(bytesFrom(offset, size));
-                offset += size;
-            }
-            const stream = stubStreamBody(chunks);
-            stubFetch({status: 200, headers: {get: () => null}, body: stream.body});
-
-            const partial = await fetchRange('https://domain.com/image.jpg', {maxBytes: 10000});
-
-            expect(partial.buffer.byteLength).to.equal(10000);
-            expect(Array.from(new Uint8Array(partial.buffer))).to.deep.equal(Array.from(bytesFrom(0, 10000)));
-
-            const shorter = stubStreamBody(chunks.slice(0, 5));
-            stubFetch({status: 200, headers: {get: () => null}, body: shorter.body});
-
-            const whole = await fetchRange('https://domain.com/image.jpg', {maxBytes: 10000});
-
-            expect(whole.buffer.byteLength).to.equal(5013);
-            expect(Array.from(new Uint8Array(whole.buffer))).to.deep.equal(Array.from(bytesFrom(0, 5013)));
-        });
-
-        it('should resolve with the capped bytes when cancelling the stream rejects', async () => {
-            const stream = stubStreamBody([bytesFrom(0, 16)], {cancel: () => Promise.reject(new Error('cancel failed'))});
-            stubFetch({status: 200, headers: {get: () => null}, body: stream.body});
-            let unhandled;
-            const onUnhandled = (reason) => {
-                unhandled = reason;
-            };
-            process.once('unhandledRejection', onUnhandled);
-
-            try {
-                const result = await fetchRange('https://domain.com/image.jpg', {maxBytes: 4});
-                await new Promise(setImmediate);
-
-                expect(Array.from(new Uint8Array(result.buffer))).to.deep.equal(Array.from(bytesFrom(0, 4)));
-                expect(stream.state.cancelled).to.equal(true);
-                expect(unhandled).to.equal(undefined);
-            } finally {
-                process.removeListener('unhandledRejection', onUnhandled);
-            }
-        });
-
-        it('should resolve with the capped bytes when cancelling the stream throws', async () => {
-            const stream = stubStreamBody([bytesFrom(0, 16)], {
-                cancel: () => {
-                    throw new Error('cancel failed');
-                },
-            });
-            stubFetch({status: 200, headers: {get: () => null}, body: stream.body});
-
-            const result = await fetchRange('https://domain.com/image.jpg', {maxBytes: 4});
-
-            expect(Array.from(new Uint8Array(result.buffer))).to.deep.equal(Array.from(bytesFrom(0, 4)));
-            expect(stream.state.cancelled).to.equal(true);
-        });
-
-        it('should reject and cancel the stream when a read fails', async () => {
-            const readError = new Error('read failed');
-            const stream = stubStreamBody([bytesFrom(0, 2), readError]);
-            stubFetch({status: 200, headers: {get: () => null}, body: stream.body});
-
-            let error;
-            try {
-                await fetchRange('https://domain.com/image.jpg', {maxBytes: 10});
-            } catch (e) {
-                error = e;
-            }
-
-            expect(error).to.equal(readError);
-            expect(stream.state.cancelled).to.equal(true);
-        });
-
-        it('should cancel the stream without reading when maxBytes is 0', async () => {
-            const stream = stubStreamBody([bytesFrom(0, 16)]);
-            stubFetch({status: 200, headers: {get: () => null}, body: stream.body});
-
-            const result = await fetchRange('https://domain.com/image.jpg', {maxBytes: 0});
-
-            expect(result.buffer).to.be.an.instanceOf(ArrayBuffer);
-            expect(result.buffer.byteLength).to.equal(0);
-            expect(stream.state.cancelled).to.equal(true);
-            expect(stream.state.reads).to.equal(0);
-        });
-
-        it('should resolve a 416 empty and cancel its body without reading it when maxBytes is set', async () => {
-            const stream = stubStreamBody([bytesFrom(0, 32)]);
-            let arrayBufferCalls = 0;
-            stubFetch({
-                status: HTTP_STATUS_RANGE_NOT_SATISFIABLE,
-                headers: {get: (name) => (name.toLowerCase() === 'content-range' ? 'bytes */5000' : null)},
-                body: stream.body,
-                arrayBuffer: () => {
-                    arrayBufferCalls++;
-                    return Promise.resolve(bytesFrom(0, 32).buffer);
-                },
-            });
-
-            const result = await fetchRange('https://domain.com/image.jpg', {start: 0, end: 4, maxBytes: 4});
-            await new Promise(setImmediate);
-
-            expect(result.status).to.equal(HTTP_STATUS_RANGE_NOT_SATISFIABLE);
-            expect(result.buffer).to.be.an.instanceOf(ArrayBuffer);
-            expect(result.buffer.byteLength).to.equal(0);
-            expect(result.totalSize).to.equal(5000);
-            expect(stream.state.cancelled).to.equal(true);
-            expect(stream.state.reads).to.equal(0);
-            expect(arrayBufferCalls).to.equal(0);
-        });
-
-        it('should resolve a 416 empty and cancel its body without reading it when maxBytes is not set', async () => {
-            const stream = stubStreamBody([bytesFrom(0, 32)]);
-            let arrayBufferCalls = 0;
-            stubFetch({
-                status: HTTP_STATUS_RANGE_NOT_SATISFIABLE,
-                headers: {get: () => null},
-                body: stream.body,
-                arrayBuffer: () => {
-                    arrayBufferCalls++;
-                    return Promise.resolve(bytesFrom(0, 32).buffer);
-                },
-            });
-
-            const result = await fetchRange('https://domain.com/image.jpg', {start: 0, end: 4});
-            await new Promise(setImmediate);
-
-            expect(result.status).to.equal(HTTP_STATUS_RANGE_NOT_SATISFIABLE);
-            expect(result.buffer).to.be.an.instanceOf(ArrayBuffer);
-            expect(result.buffer.byteLength).to.equal(0);
-            expect(result.totalSize).to.equal(undefined);
-            expect(stream.state.cancelled).to.equal(true);
-            expect(stream.state.reads).to.equal(0);
-            expect(arrayBufferCalls).to.equal(0);
-        });
-
-        describe('totalSize', () => {
-            async function fetchTotalSize(status, headers) {
-                stubFetch({
-                    status,
-                    headers: {get: (name) => headers[name.toLowerCase()] || null},
-                    arrayBuffer: () => Promise.resolve(new ArrayBuffer(10)),
-                });
-                return (await fetchRange('https://domain.com/image.jpg', {start: 0, end: 10})).totalSize;
-            }
-
-            it('should not take the Content-Length of a 206 as the total when there is no Content-Range', async () => {
-                expect(await fetchTotalSize(206, {'content-length': '10'})).to.equal(undefined);
-            });
-
-            it('should not take the Content-Length of a 206 as the total when the Content-Range total is unknown', async () => {
-                expect(await fetchTotalSize(206, {'content-range': 'bytes 0-9/*', 'content-length': '10'})).to.equal(undefined);
-            });
-
-            it('should take the Content-Range total of a 206', async () => {
-                expect(await fetchTotalSize(206, {'content-range': 'bytes 0-9/5000', 'content-length': '10'})).to.equal(5000);
-            });
-
-            it('should take the Content-Length of a 200 as the total', async () => {
-                expect(await fetchTotalSize(200, {'content-length': '5000'})).to.equal(5000);
-            });
-
-            it('should not take the Content-Length of a 416 as the total', async () => {
-                expect(await fetchTotalSize(HTTP_STATUS_RANGE_NOT_SATISFIABLE, {'content-length': '120'})).to.equal(undefined);
-            });
-        });
-
-        it('should read the whole body without maxBytes even when a stream is present', async () => {
-            const stream = stubStreamBody([bytesFrom(0, 8)]);
-            stubFetch({
-                status: 200,
-                headers: {get: () => null},
-                body: stream.body,
-                arrayBuffer: () => Promise.resolve(bytesFrom(0, 64).buffer),
-            });
-
-            const result = await fetchRange('https://domain.com/image.jpg', {start: 0});
-
-            expect(Array.from(new Uint8Array(result.buffer))).to.deep.equal(Array.from(bytesFrom(0, 64)));
-            expect(stream.state.reads).to.equal(0);
-        });
-
-        it('should read the whole body when maxBytes is Infinity', async () => {
-            const stream = stubStreamBody([bytesFrom(0, 8)]);
-            stubFetch({
-                status: 200,
-                headers: {get: () => null},
-                body: stream.body,
-                arrayBuffer: () => Promise.resolve(bytesFrom(0, 64).buffer),
-            });
-
-            const result = await fetchRange('https://domain.com/image.jpg', {maxBytes: Infinity});
-
-            expect(result.buffer.byteLength).to.equal(64);
-            expect(stream.state.reads).to.equal(0);
-        });
-
-        function stubStreamBody(chunks, {cancel} = {}) {
-            const pending = chunks.slice();
-            const state = {reads: 0, cancelled: false};
-            const reader = {
-                read() {
-                    state.reads++;
-                    if (pending.length === 0) {
-                        return Promise.resolve({done: true, value: undefined});
-                    }
-                    const next = pending.shift();
-                    if (next instanceof Error) {
-                        return Promise.reject(next);
-                    }
-                    return Promise.resolve({done: false, value: next});
-                },
-                cancel() {
-                    state.cancelled = true;
-                    return cancel ? cancel() : Promise.resolve();
-                },
-            };
-            return {state, body: {getReader: () => reader, cancel: () => reader.cancel()}};
-        }
-
-        async function rejectionOf(promise) {
-            try {
-                await promise;
-            } catch (error) {
-                return error;
-            }
-            throw new Error('Expected the promise to reject');
-        }
-
-        function bytesFrom(offset, length) {
-            const bytes = new Uint8Array(length);
-            for (let i = 0; i < length; i++) {
-                bytes[i] = (offset + i) % 251;
-            }
-            return bytes;
-        }
     });
 
     describe('against a local HTTP server', function () {
@@ -1373,257 +949,87 @@ describe('file-loaders', () => {
     describe('dataUriToBuffer', () => {
         const ALL_BYTES = Array.from({length: 256}, (_, i) => i);
         const ALL_BYTES_BASE64 = Buffer.from(ALL_BYTES).toString('base64');
-        const ALL_BYTES_ESCAPED = ALL_BYTES.map((byte) => `%${byte.toString(16).toUpperCase().padStart(2, '0')}`).join('');
+        const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+        const PNG_SIGNATURE_URI = 'data:image/png;base64,iVBORw0KGgo%3D';
+        const RealBuffer = globalThis.Buffer;
 
-        function decodeWithAndWithoutBuffer(dataUri) {
-            const withBuffer = dataUriToBuffer(dataUri);
-            const restore = swapProperties(globalThis, {Buffer: undefined});
-            let withoutBuffer;
+        function decodeWithBufferFrom(dataUri) {
+            const restore = swapProperties(globalThis, {atob: undefined});
             try {
-                withoutBuffer = dataUriToBuffer(dataUri);
+                return dataUriToBuffer(dataUri);
             } finally {
                 restore();
             }
-            expect(withBuffer).to.be.an.instanceof(ArrayBuffer);
-            expect(withoutBuffer).to.be.an.instanceof(ArrayBuffer);
-            return [Array.from(new Uint8Array(withBuffer)), Array.from(new Uint8Array(withoutBuffer))];
         }
 
-        function expectBothWays(dataUri, bytes) {
-            const [withBuffer, withoutBuffer] = decodeWithAndWithoutBuffer(dataUri);
-            expect(withBuffer, 'with Buffer').to.deep.equal(bytes);
-            expect(withoutBuffer, 'without Buffer').to.deep.equal(bytes);
-        }
-
-        function charCodes(string) {
-            return Array.from(string, (char) => char.charCodeAt(0));
-        }
-
-        it('should decode the payload as base64 when the header says so', () => {
-            const buffer = dataUriToBuffer('data:image/jpeg;base64,YWJj');
-
-            expect(Array.from(new Uint8Array(buffer))).to.deep.equal([0x61, 0x62, 0x63]);
-        });
-
-        it('should URL-decode a payload that contains ";base64" after the header', () => {
-            const buffer = dataUriToBuffer('data:,foo;base64,bar');
-
-            expect(Array.from(new Uint8Array(buffer))).to.deep.equal(Array.from('foo;base64,bar', (char) => char.charCodeAt(0)));
-        });
-
-        it('should decode a base64 payload without a per-byte Uint8Array.from callback', () => {
-            const restore = swapProperties(Uint8Array, {
-                from() {
-                    throw new Error('Uint8Array.from');
-                }
-            });
-
-            let buffer;
+        function decodeWithLegacyBuffer(dataUri) {
+            function LegacyBuffer(data, encoding) {
+                return RealBuffer.from(data, encoding);
+            }
+            const restore = swapProperties(globalThis, {atob: undefined, Buffer: LegacyBuffer});
             try {
-                buffer = dataUriToBuffer(`data:image/jpeg;base64,${ALL_BYTES_BASE64}`);
+                return dataUriToBuffer(dataUri);
             } finally {
                 restore();
             }
+        }
+
+        it('should decode the payload as base64 through atob, as an ArrayBuffer', () => {
+            const buffer = dataUriToBuffer(PNG_SIGNATURE_URI);
+
             expect(buffer).to.be.an.instanceof(ArrayBuffer);
-            expect(Array.from(new Uint8Array(buffer))).to.deep.equal(ALL_BYTES);
+            expect(Array.from(new Uint8Array(buffer))).to.deep.equal(PNG_SIGNATURE);
         });
 
-        it('should URL-decode a payload without Buffer or a per-byte Uint8Array.from callback', () => {
-            const restore = swapProperties(globalThis, {
-                Buffer: undefined
-            });
-            const restoreFrom = swapProperties(Uint8Array, {
-                from() {
-                    throw new Error('Uint8Array.from');
-                }
-            });
+        it('should percent-decode the payload without atob', () => {
+            const buffer = decodeWithBufferFrom(PNG_SIGNATURE_URI);
 
-            let utf8Buffer;
-            let allBytesBuffer;
-            try {
-                utf8Buffer = dataUriToBuffer('data:,a%20b%E2%82%AC');
-                allBytesBuffer = dataUriToBuffer(`data:,${ALL_BYTES_ESCAPED}`);
-            } finally {
-                restoreFrom();
-                restore();
+            expect(RealBuffer.isBuffer(buffer)).to.equal(true);
+            expect(Array.from(buffer)).to.deep.equal(PNG_SIGNATURE);
+        });
+
+        it('should percent-decode the payload with a Buffer that has no Buffer.from', () => {
+            const buffer = decodeWithLegacyBuffer(PNG_SIGNATURE_URI);
+
+            expect(RealBuffer.isBuffer(buffer)).to.equal(true);
+            expect(Array.from(buffer)).to.deep.equal(PNG_SIGNATURE);
+        });
+
+        it('should prefer Buffer.from over the deprecated Buffer constructor', () => {
+            function BufferWithFrom() {
+                throw new Error('new Buffer');
             }
-            expect(utf8Buffer).to.be.an.instanceof(ArrayBuffer);
-            expect(Array.from(new Uint8Array(utf8Buffer))).to.deep.equal([0x61, 0x20, 0x62, 0xe2, 0x82, 0xac]);
-            expect(allBytesBuffer).to.be.an.instanceof(ArrayBuffer);
-            expect(Array.from(new Uint8Array(allBytesBuffer))).to.deep.equal(ALL_BYTES);
-        });
-
-        it('should throw InvalidCharacterError for an invalid base64 payload', () => {
-            expect(() => dataUriToBuffer('data:image/jpeg;base64,!!!!')).to.throw().with.property('name', 'InvalidCharacterError');
-        });
-
-        it('should decode a percent escape of every byte value in upper and lower case', () => {
-            expectBothWays(`data:,${ALL_BYTES_ESCAPED}`, ALL_BYTES);
-            expectBothWays(`data:,${ALL_BYTES_ESCAPED.toLowerCase()}`, ALL_BYTES);
-        });
-
-        it('should keep a malformed percent escape as text', () => {
-            expectBothWays('data:,%', [0x25]);
-            expectBothWays('data:,a%2', [0x61, 0x25, 0x32]);
-            expectBothWays('data:,%%41', [0x25, 0x41]);
-            expectBothWays('data:,%G1', [0x25, 0x47, 0x31]);
-        });
-
-        it('should keep a percent sign followed by a sign, a space or a non-hex digit as text', () => {
-            expectBothWays('data:,%+1%-1% 1%4G', charCodes('%+1%-1% 1%4G'));
-        });
-
-        it('should decode a percent escape that ends the payload', () => {
-            expectBothWays('data:,a%41', [0x61, 0x41]);
-        });
-
-        it('should decode an empty payload to an empty ArrayBuffer', () => {
-            expectBothWays('data:,', []);
-        });
-
-        it('should UTF-8 encode literal non-ASCII characters in the payload', () => {
-            expectBothWays('data:,é', [0xc3, 0xa9]);
-            expectBothWays('data:,\u{1F600}', [0xf0, 0x9f, 0x98, 0x80]);
-            expectBothWays('data:,a%FFé\u{1F600}', [0x61, 0xff, 0xc3, 0xa9, 0xf0, 0x9f, 0x98, 0x80]);
-            expectBothWays('data:,\u0080', [0xc2, 0x80]);
-            expectBothWays('data:,\uffff', [0xef, 0xbf, 0xbf]);
-        });
-
-        it('should throw URIError for a lone surrogate in the payload', () => {
-            expect(() => dataUriToBuffer('data:,\ud800')).to.throw(URIError);
-        });
-
-        it('should not UTF-8 encode an ASCII payload', () => {
-            const restore = swapProperties(globalThis, {
-                encodeURIComponent() {
-                    throw new Error('encodeURIComponent');
-                }
-            });
-
+            BufferWithFrom.from = (data, encoding) => RealBuffer.from(data, encoding);
+            const restore = swapProperties(globalThis, {atob: undefined, Buffer: BufferWithFrom});
             let buffer;
             try {
-                buffer = dataUriToBuffer('data:,a%20b');
+                buffer = dataUriToBuffer(PNG_SIGNATURE_URI);
             } finally {
                 restore();
             }
-            expect(Array.from(new Uint8Array(buffer))).to.deep.equal([0x61, 0x20, 0x62]);
+
+            expect(Array.from(buffer)).to.deep.equal(PNG_SIGNATURE);
         });
 
-        describe('with a percent-encoded base64 payload', () => {
-            const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-            const PNG_SIGNATURE_URI = 'data:image/png;base64,iVBORw0KGgo%3D';
-            const RealBuffer = globalThis.Buffer;
+        it('should decode escaped base64 symbols in upper and lower case', () => {
+            const upperCaseUri = `data:image/jpeg;base64,${ALL_BYTES_BASE64.replace(/\+/g, '%2B').replace(/\//g, '%2F').replace(/=/g, '%3D')}`;
+            const lowerCaseUri = upperCaseUri.replace(/%2B/g, '%2b').replace(/%2F/g, '%2f').replace(/%3D/g, '%3d');
 
-            function decodeWithBufferFrom(dataUri) {
-                const restore = swapProperties(globalThis, {atob: undefined});
-                try {
-                    return dataUriToBuffer(dataUri);
-                } finally {
-                    restore();
-                }
+            expect(Array.from(new Uint8Array(dataUriToBuffer(upperCaseUri)))).to.deep.equal(ALL_BYTES);
+            expect(Array.from(new Uint8Array(dataUriToBuffer(lowerCaseUri)))).to.deep.equal(ALL_BYTES);
+            expect(Array.from(decodeWithBufferFrom(upperCaseUri))).to.deep.equal(ALL_BYTES);
+            expect(Array.from(decodeWithLegacyBuffer(lowerCaseUri))).to.deep.equal(ALL_BYTES);
+        });
+
+        it('should return undefined without atob and Buffer for a payload with a percent sign and a lone surrogate', () => {
+            const restore = swapProperties(globalThis, {atob: undefined, Buffer: undefined});
+            let result = null;
+            try {
+                result = dataUriToBuffer('data:image/png;base64,YWJj%3D\ud800');
+            } finally {
+                restore();
             }
-
-            function decodeWithLegacyBuffer(dataUri) {
-                function LegacyBuffer(data, encoding) {
-                    return RealBuffer.from(data, encoding);
-                }
-                const restore = swapProperties(globalThis, {atob: undefined, Buffer: LegacyBuffer});
-                try {
-                    return dataUriToBuffer(dataUri);
-                } finally {
-                    restore();
-                }
-            }
-
-            it('should percent-decode the payload before decoding it as base64', () => {
-                const buffer = dataUriToBuffer(PNG_SIGNATURE_URI);
-
-                expect(buffer).to.be.an.instanceof(ArrayBuffer);
-                expect(Array.from(new Uint8Array(buffer))).to.deep.equal(PNG_SIGNATURE);
-            });
-
-            it('should percent-decode the payload without atob', () => {
-                const buffer = decodeWithBufferFrom(PNG_SIGNATURE_URI);
-
-                expect(RealBuffer.isBuffer(buffer)).to.equal(true);
-                expect(Array.from(buffer)).to.deep.equal(PNG_SIGNATURE);
-            });
-
-            it('should percent-decode the payload with a Buffer that has no Buffer.from', () => {
-                const buffer = decodeWithLegacyBuffer(PNG_SIGNATURE_URI);
-
-                expect(RealBuffer.isBuffer(buffer)).to.equal(true);
-                expect(Array.from(buffer)).to.deep.equal(PNG_SIGNATURE);
-            });
-
-            it('should prefer Buffer.from over the deprecated Buffer constructor', () => {
-                function BufferWithFrom() {
-                    throw new Error('new Buffer');
-                }
-                BufferWithFrom.from = (data, encoding) => RealBuffer.from(data, encoding);
-                const restore = swapProperties(globalThis, {atob: undefined, Buffer: BufferWithFrom});
-                let buffer;
-                try {
-                    buffer = dataUriToBuffer(PNG_SIGNATURE_URI);
-                } finally {
-                    restore();
-                }
-
-                expect(Array.from(buffer)).to.deep.equal(PNG_SIGNATURE);
-            });
-
-            it('should decode escaped base64 symbols in upper and lower case', () => {
-                const upperCaseUri = `data:image/jpeg;base64,${ALL_BYTES_BASE64.replace(/\+/g, '%2B').replace(/\//g, '%2F').replace(/=/g, '%3D')}`;
-                const lowerCaseUri = upperCaseUri.replace(/%2B/g, '%2b').replace(/%2F/g, '%2f').replace(/%3D/g, '%3d');
-
-                expect(Array.from(new Uint8Array(dataUriToBuffer(upperCaseUri)))).to.deep.equal(ALL_BYTES);
-                expect(Array.from(new Uint8Array(dataUriToBuffer(lowerCaseUri)))).to.deep.equal(ALL_BYTES);
-                expect(Array.from(decodeWithBufferFrom(upperCaseUri))).to.deep.equal(ALL_BYTES);
-                expect(Array.from(decodeWithLegacyBuffer(lowerCaseUri))).to.deep.equal(ALL_BYTES);
-            });
-
-            it('should decode a payload where every character is escaped', () => {
-                const buffer = dataUriToBuffer('data:image/jpeg;base64,%59%57%4A%6A');
-
-                expect(Array.from(new Uint8Array(buffer))).to.deep.equal([0x61, 0x62, 0x63]);
-            });
-
-            it('should throw InvalidCharacterError when the percent-decoded payload is not base64', () => {
-                expect(() => dataUriToBuffer('data:image/jpeg;base64,YWJj%FF')).to.throw().with.property('name', 'InvalidCharacterError');
-                expect(() => dataUriToBuffer('data:image/jpeg;base64,YWJj%')).to.throw().with.property('name', 'InvalidCharacterError');
-                expect(() => dataUriToBuffer('data:image/jpeg;base64,YW%G1')).to.throw().with.property('name', 'InvalidCharacterError');
-            });
-
-            it('should throw InvalidCharacterError, not URIError, for a payload with a percent sign and a lone surrogate', () => {
-                expect(() => dataUriToBuffer('data:image/png;base64,YWJj%3D\ud800')).to.throw().with.property('name', 'InvalidCharacterError');
-            });
-
-            it('should return undefined without atob and Buffer for a payload with a percent sign and a lone surrogate', () => {
-                const restore = swapProperties(globalThis, {atob: undefined, Buffer: undefined});
-                let result = null;
-                try {
-                    result = dataUriToBuffer('data:image/png;base64,YWJj%3D\ud800');
-                } finally {
-                    restore();
-                }
-                expect(result).to.equal(undefined);
-            });
-
-            it('should not percent-decode a payload without a percent sign', () => {
-                const restore = swapProperties(String, {
-                    fromCharCode() {
-                        throw new Error('String.fromCharCode');
-                    }
-                });
-
-                let buffer;
-                try {
-                    buffer = dataUriToBuffer(`data:image/jpeg;base64,${ALL_BYTES_BASE64}`);
-                } finally {
-                    restore();
-                }
-                expect(Array.from(new Uint8Array(buffer))).to.deep.equal(ALL_BYTES);
-            });
+            expect(result).to.equal(undefined);
         });
     });
 });

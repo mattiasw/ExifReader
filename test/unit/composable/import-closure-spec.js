@@ -25,7 +25,8 @@ describe('composable import closure', () => {
         expect(entries).to.include.members([
             fromRoot('src/composable/core.js'),
             fromRoot('src/composable/formats.js'),
-            fromRoot('src/composable/groups.js')
+            fromRoot('src/composable/groups.js'),
+            fromRoot('src/composable/io.js')
         ]);
     });
 
@@ -44,6 +45,26 @@ describe('composable import closure', () => {
         expect(closure).to.include(fromRoot('src/composable/groups/iptc.js'));
         expect(closure.filter((filePath) => filePath.startsWith(fromRoot('src/composable/tags') + path.sep))).to.deep.equal([]);
         expect(closure).to.not.include(fromRoot('src/composable/iptc-block-reader.js'));
+    });
+
+    it('keeps the io modules out of a reader of every format and group', () => {
+        const closure = Array.from(getImportClosure([
+            fromRoot('src/composable/core.js'),
+            fromRoot('src/composable/formats.js'),
+            fromRoot('src/composable/groups.js')
+        ]));
+
+        expect(closure).to.not.include(fromRoot('src/composable/io.js'));
+        expect(closure.filter((filePath) => filePath.startsWith(fromRoot('src/composable/io') + path.sep))).to.deep.equal([]);
+    });
+
+    it('keeps the default entry\'s loading modules out of io', () => {
+        const closure = getImportClosure([fromRoot('src/composable/io.js')]);
+
+        expect(closure).to.include(fromRoot('src/composable/io/ranged-load.js'));
+        ['src/file-loaders.js', 'src/load-auto.js', 'src/dom-parser.js', 'src/exif-reader.js'].forEach((file) => {
+            expect(closure, file).to.not.include(fromRoot(file));
+        });
     });
 
     it('brings decompression.js only with the png and jxl formats', () => {
@@ -85,6 +106,18 @@ describe('composable import closure', () => {
         getImportClosure(getComposableEntries()).forEach((filePath) => {
             const source = fs.readFileSync(filePath, 'utf8');
             findFreeReferences(source, 'Buffer').forEach((line) => {
+                hits.push(`${path.relative(REPO_ROOT, filePath)}:${line}`);
+            });
+        });
+
+        expect(hits).to.deep.equal([]);
+    });
+
+    it('keeps a free process out of every module the composable subpaths import', () => {
+        const hits = [];
+        getImportClosure(getComposableEntries()).forEach((filePath) => {
+            const source = fs.readFileSync(filePath, 'utf8');
+            findFreeReferences(source, 'process').forEach((line) => {
                 hits.push(`${path.relative(REPO_ROOT, filePath)}:${line}`);
             });
         });
