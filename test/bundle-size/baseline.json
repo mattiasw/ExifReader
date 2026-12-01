@@ -1,6 +1,6 @@
 {
     "gzip": "gzip -9 -n (the gzip command), bytes",
-    "dist": {"version": "4.55.1", "raw": 161089, "gzip": 48538, "maxRatio": 1.04},
+    "dist": {"version": "4.57.0", "raw": 163271, "gzip": 49540, "maxRatio": 1.04},
     "consumers": {
         "webpack": {
             "composable-io-file": 11513,
@@ -13,7 +13,7 @@
             "composable-jpeg-xmp": 19504,
             "composable-tiff-floor": 7190,
             "composable-tiff-gps": 10903,
-            "legacy-stock": 47389
+            "legacy-stock": 49185
         },
         "esbuild": {
             "composable-io-file": 11877,
@@ -26,7 +26,7 @@
             "composable-jpeg-xmp": 18914,
             "composable-tiff-floor": 7235,
             "composable-tiff-gps": 11059,
-            "legacy-stock": 48640
+            "legacy-stock": 50262
         }
     }
 }
