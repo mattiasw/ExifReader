@@ -4,7 +4,9 @@
 
 import {Readable} from 'node:stream';
 import {expect} from 'chai';
-import {fetchRange, legacyRange, rejectInvalidLength, HTTP_STATUS_RANGE_NOT_SATISFIABLE} from '../../src/fetch-range.js';
+import {
+    fetchRange, legacyRange, rejectInvalidLength, totalSizeFromRangeHeaders, HTTP_STATUS_RANGE_NOT_SATISFIABLE
+} from '../../src/fetch-range.js';
 
 describe('legacyRange', () => {
     for (const [description, options] of [
@@ -467,6 +469,51 @@ describe('fetchRange', () => {
 
         it('should not take the Content-Length of a 416 as the total', async () => {
             expect(await fetchTotalSize(HTTP_STATUS_RANGE_NOT_SATISFIABLE, {'content-length': '120'})).to.equal(undefined);
+        });
+
+        it('should ignore a Content-Range total too long to be a number', async () => {
+            const contentRange = 'bytes 0-9/' + '9'.repeat(400);
+            expect(await fetchTotalSize(206, {'content-range': contentRange, 'content-length': '10'})).to.equal(undefined);
+        });
+    });
+
+    describe('totalSizeFromRangeHeaders', () => {
+        const NOT_A_NUMBER_TOTAL = '9'.repeat(400);
+
+        it('should give no total for a 206 whose Content-Range total is too long to be a number', () => {
+            expect(totalSizeFromRangeHeaders(206, 'bytes 0-131071/' + NOT_A_NUMBER_TOTAL, '131072')).to.equal(undefined);
+        });
+
+        it('should fall through to the Content-Length of a 200 when the Content-Range total is not a number', () => {
+            expect(totalSizeFromRangeHeaders(200, 'bytes 0-9/' + NOT_A_NUMBER_TOTAL, '10')).to.equal(10);
+        });
+    });
+
+    describe('a read to the end with maxBytes', () => {
+        it('should send no Range header and keep maxBytes bytes of a longer stream body', async () => {
+            const stream = stubStreamBody([bytesFrom(0, 100000), bytesFrom(100000, 100000), bytesFrom(200000, 100000)]);
+            const requests = stubRecordingFetch({status: 200, headers: {get: () => null}, body: stream.body});
+
+            const result = await fetchRange(fetchFunction, 'https://domain.com/image.jpg', {start: 0, end: Infinity, maxBytes: 131072});
+            await new Promise(setImmediate);
+
+            expect(requests).to.deep.equal([{method: 'GET'}]);
+            expect(result.buffer.byteLength).to.equal(131072);
+            expect(stream.state.reads).to.equal(2);
+            expect(stream.state.cancelled).to.equal(true);
+        });
+
+        it('should send no Range header and keep maxBytes bytes of a longer body that has no stream', async () => {
+            const requests = stubRecordingFetch({
+                status: 200,
+                headers: {get: () => null},
+                arrayBuffer: () => Promise.resolve(new ArrayBuffer(300000)),
+            });
+
+            const result = await fetchRange(fetchFunction, 'https://domain.com/image.jpg', {start: 0, end: Infinity, maxBytes: 131072});
+
+            expect(requests).to.deep.equal([{method: 'GET'}]);
+            expect(result.buffer.byteLength).to.equal(131072);
         });
     });
 

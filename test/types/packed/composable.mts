@@ -570,8 +570,20 @@ loadFromFile({ load: 1 }, "a.jpg");
 loadFromUrl(reader, "https://example.test/a.jpg", { length: "100" });
 // @ts-expect-error
 loadFromFile(reader, "a.jpg", { length: "100" });
+// Options built before the call, with a valid option too, so neither an excess nor a weak-type check decides it.
+const fileFetchOptions = { length: 128, fetch: globalThis.fetch };
 // @ts-expect-error
-loadFromFile(reader, "a.jpg", { fetch: globalThis.fetch });
+loadFromFile(reader, "a.jpg", fileFetchOptions);
+loadFromUrl(reader, "https://example.test/a.jpg", { maxBytes: 1024 });
+loadFromUrl(reader, "https://example.test/a.jpg", { maxBytes: Infinity });
+loadFromUrl(reader, "https://example.test/a.jpg", { maxBytes: 1024, length: "auto", includeOffsets: true });
+loadFromUrl(reader, "https://example.test/a.jpg", { maxBytes: Infinity, length: "auto", includeOffsets: true });
+const stringMaxBytes = { length: 128, maxBytes: "1024" };
+// @ts-expect-error
+loadFromUrl(reader, "https://example.test/a.jpg", stringMaxBytes);
+const fileMaxBytes = { length: 128, maxBytes: 1024 };
+// @ts-expect-error
+loadFromFile(reader, "a.jpg", fileMaxBytes);
 // @ts-expect-error
 loadFromUrl(reader, "https://example.test/a.jpg", { length: "auto" });
 // @ts-expect-error

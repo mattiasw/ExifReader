@@ -4148,6 +4148,24 @@ describe('exif-reader', function () {
                 expect(tags.metadataRange.fetched).to.equal(FULL_SIZE);
             });
 
+            it('should double the next read when the Content-Range total is too long to be a number', async () => {
+                swapForAutoTest();
+                installCustomFetchMock([
+                    {
+                        status: 206,
+                        contentRange: 'bytes 0-131071/' + '9'.repeat(400),
+                        contentLength: 131072,
+                        body: () => new ArrayBuffer(131072),
+                    },
+                    {status: 500, body: () => new ArrayBuffer(0)},
+                ]);
+
+                const error = await getRejection(ExifReader.load(URL, AUTO_OPTIONS));
+
+                expect(error.message).to.equal('Could not fetch file: 500');
+                expect(fetchCalls.map(({range}) => range)).to.deep.equal(['bytes=0-131071', 'bytes=131072-262143']);
+            });
+
             it('should jump to EOF in one extra fetch when the parser finds no blocks in the initial prefix', async () => {
                 // Simulates an ISO-BMFF file whose `meta` box sits past
                 // the initial 128 KiB. The parser cannot produce blocks
@@ -4312,7 +4330,9 @@ describe('exif-reader', function () {
                 global.__non_webpack_require__ = originalRequire;
             });
 
-            function installHttpMock(fullBuffer, {ignoreRange = false, chunkSize, contentRangeTotal = 'known', pastEnd416 = false, endPast416 = false} = {}) {
+            function installHttpMock(fullBuffer, {
+                ignoreRange = false, chunkSize, contentRangeTotal = 'known', pastEnd416 = false, endPast416 = false, refusesRange = false
+            } = {}) {
                 const full = Buffer.isBuffer(fullBuffer) ? fullBuffer : Buffer.alloc(fullBuffer);
                 global.__non_webpack_require__ = function (moduleName) {
                     if (/^https?$/.test(moduleName)) {
@@ -4326,8 +4346,8 @@ describe('exif-reader', function () {
                                 const start = m ? parseInt(m[1], 10) : 0;
                                 const end = m && m[2] ? parseInt(m[2], 10) + 1 : full.length;
                                 const slice = full.subarray(start, end);
-                                const isPastEnd = honorRange
-                                    && ((pastEnd416 && start >= full.length) || (endPast416 && (end > full.length || start >= full.length)));
+                                const isPastEnd = (refusesRange && Boolean(range)) || (honorRange
+                                    && ((pastEnd416 && start >= full.length) || (endPast416 && (end > full.length || start >= full.length))));
                                 const listeners = {};
                                 const response = {
                                     statusCode: isPastEnd ? 416 : (honorRange ? 206 : 200),
@@ -4484,6 +4504,20 @@ describe('exif-reader', function () {
                 expect(tags.metadataRange.complete).to.equal(true);
                 expect(tags.metadataRange.requests).to.equal(1);
                 expect(tags.metadataRange.fetched).to.equal(131072);
+            });
+
+            it('should read the whole body in the GET without a Range after a 416', async () => {
+                swapForAutoTest({end: 200000});
+                installHttpMock(300000, {refusesRange: true, chunkSize: 64 * 1024});
+
+                const tags = await ExifReader.load(URL, AUTO_OPTIONS);
+
+                expect(getCalls).to.have.lengthOf(2);
+                expect(getCalls[0].range).to.equal('bytes=0-131071');
+                expect(getCalls[1].range).to.equal(undefined);
+                expect(tags.metadataRange.complete).to.equal(true);
+                expect(tags.metadataRange.requests).to.equal(2);
+                expect(tags.metadataRange.fetched).to.equal(300000);
             });
 
             it('should converge in 2 requests when a Range-ignoring server returns 200 and the metadata extends past the initial 128 KiB', async () => {

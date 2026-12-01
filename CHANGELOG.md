@@ -14,9 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `createReader` and its load options, plus `length` (a number, or `'auto'`
   with `includeOffsets: true`). `loadFromUrl` reads http, https, blob: and
   data: URLs, with a `fetch` option for a fetch function of your own, for
-  example one that checks the URL. `loadFromFile` reads a path or a file: URL
-  with `fs.openAsBlob`, so it needs Node 22.17 or later on Node 22, or Node 24
-  or later. See the README section on reading a URL or a file.
+  example one that checks the URL, and a `maxBytes` option that limits the
+  bytes it reads from a server, 128 MiB by default (`Infinity` removes the
+  limit). `loadFromFile` reads a path or a file: URL with `fs.openAsBlob`, so
+  it needs Node 22.17 or later on Node 22, or Node 24 or later. See the README
+  section on reading a URL or a file.
 
 ### Fixed
 
@@ -25,6 +27,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `;base64` in upper or mixed case, with spaces around `;base64`, or with
   other media type parameters before it. Such data URIs used to fail to decode
   or were read as a file path.
+
+### Security
+
+- With `length: 'auto'`, a `Content-Range` total with too many digits to be a
+  number (more than about 300) is now ignored, as a `*` total is. Before, it
+  was taken as an infinite file size, and the next request asked for the rest
+  of the file with no limit.
 
 ## [4.57.0] - 2026-11-28
 

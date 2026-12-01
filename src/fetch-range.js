@@ -226,7 +226,10 @@ export function totalSizeFromRangeHeaders(status, contentRange, contentLength) {
     if (contentRange) {
         const match = /\/(\d+|\*)$/.exec(contentRange);
         if (match && match[1] !== '*') {
-            return parseInt(match[1], 10);
+            const total = parseInt(match[1], 10);
+            if (Number.isFinite(total)) {
+                return total;
+            }
         }
     }
     // On a 206 or a 416 `Content-Length` is the size of the part or of the error body, not of the file.
