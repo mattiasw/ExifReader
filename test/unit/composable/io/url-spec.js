@@ -27,6 +27,9 @@ const FILE_URL_MESSAGE = 'loadFromUrl: a file: URL is read with loadFromFile fro
     + ' new URL(url), since a string there is a path';
 const NO_GLOBAL_FETCH_MESSAGE = 'loadFromUrl: there is no global fetch: pass the fetch option';
 const FETCH_OPTION_MESSAGE = 'loadFromUrl: the fetch option must be a function';
+const MAX_BYTES_OPTION_MESSAGE = 'loadFromUrl: the maxBytes option must be a non-negative integer or Infinity';
+const DEFAULT_MAX_BYTES = 128 * 1024 * 1024;
+const HUGE_TOTAL = 1099511627776;
 const EQUIVALENCE_FIXTURES = ['test.jpg', 'test-iptc.jpg', 'test.png', 'test.tiff', 'test.heic'];
 const NUMERIC_LENGTHS = [1000, 131072];
 
@@ -532,6 +535,327 @@ describe('composable io loadFromUrl', function () {
         });
     });
 
+    describe('the maxBytes option', () => {
+        const emptyReader = {load: () => Promise.resolve({})};
+        const completeReader = {load: () => Promise.resolve({metadataRange: {start: 0, end: 10, complete: true}})};
+        const sizeReader = {load: (buffer) => Promise.resolve({size: buffer.byteLength})};
+
+        [
+            ['-1', -1],
+            ['1.5', 1.5],
+            ['NaN', NaN],
+            ['-Infinity', -Infinity],
+            ['a string', '1024'],
+            ['null', null],
+            ['a BigInt', 1n],
+            ['a Number object', new Number(5)]
+        ].forEach(([description, maxBytes]) => {
+            it(`should reject a maxBytes option that is ${description}, also for a data: URL, without a request`, async () => {
+                const stub = createFetchStub(JPEG_BYTES);
+
+                const httpError = await rejectionOf(loadFromUrl(reader, HTTP_URL, {fetch: stub.fetch, maxBytes}));
+                const dataError = await rejectionOf(loadFromUrl(reader, toDataUrl(JPEG_BYTES), {maxBytes}));
+
+                expect(httpError).to.be.an.instanceof(TypeError);
+                expect(httpError.message).to.equal(MAX_BYTES_OPTION_MESSAGE);
+                expect(dataError).to.be.an.instanceof(TypeError);
+                expect(dataError.message).to.equal(MAX_BYTES_OPTION_MESSAGE);
+                expect(stub.calls).to.deep.equal([]);
+            });
+        });
+
+        it('should check the fetch option before maxBytes, and maxBytes before the URL', async () => {
+            const fetchError = await rejectionOf(loadFromUrl(reader, HTTP_URL, {fetch: 'fetch', maxBytes: -1}));
+            const schemeError = await rejectionOf(loadFromUrl(reader, 'ftp://example.test/a.jpg', {maxBytes: -1}));
+            const relativeError = await rejectionOf(loadFromUrl(reader, 'a.jpg', {maxBytes: -1}));
+
+            expect(fetchError.message).to.equal(FETCH_OPTION_MESSAGE);
+            expect(schemeError.message).to.equal(MAX_BYTES_OPTION_MESSAGE);
+            expect(relativeError.message).to.equal(MAX_BYTES_OPTION_MESSAGE);
+        });
+
+        it('should not forward maxBytes to reader.load', async () => {
+            const seen = [];
+            const recordingReader = {load: (buffer, options) => {
+                seen.push(options);
+                return Promise.resolve({});
+            }};
+
+            await loadFromUrl(recordingReader, HTTP_URL, {fetch: createFetchStub(JPEG_BYTES).fetch, maxBytes: 100000});
+
+            expect(seen).to.deep.equal([{}]);
+        });
+
+        [
+            ['no maxBytes', {}],
+            ['maxBytes: undefined', {maxBytes: undefined}]
+        ].forEach(([description, maxBytesOption]) => {
+            it(`should read at most 128 MiB with length: "auto" for ${description}`, async () => {
+                const stub = createScriptedFetch((range, count) => {
+                    if (count === 1) {
+                        return partialResponse(131072, `bytes 0-131071/${HUGE_TOTAL}`);
+                    }
+                    return Promise.reject(new Error('the second request'));
+                });
+
+                const error = await rejectionOf(loadFromUrl(emptyReader, HTTP_URL, {
+                    fetch: stub.fetch, ...AUTO_OPTIONS, ...maxBytesOption
+                }));
+
+                expect(error.message).to.equal('the second request');
+                expect(stub.ranges).to.deep.equal(['bytes=0-131071', `bytes=131072-${DEFAULT_MAX_BYTES - 1}`]);
+            });
+        });
+
+        it('should reject a whole-file read of a larger file without reading the stream to its end', async () => {
+            const body = createCountingStream(10000, 1000);
+            const stub = createScriptedFetch(() => new Response(body.stream, {status: 200}));
+
+            const error = await rejectionOf(loadFromUrl(sizeReader, HTTP_URL, {fetch: stub.fetch, maxBytes: 4096}));
+
+            expect(error).to.not.be.an.instanceof(TypeError);
+            expect(error.message).to.equal(maxBytesMessage(4096));
+            expect(stub.ranges).to.deep.equal([undefined]);
+            expect(body.state.cancelled).to.equal(true);
+            expect(body.state.pulled).to.be.below(10000);
+        });
+
+        it('should reject with length: "auto" when the read to the end after four rounds gets more', async () => {
+            swap(console, {warn: () => undefined});
+            const stub = createScriptedFetch((range) => {
+                const start = Number(/^bytes=(\d+)-/.exec(range)[1]);
+                const size = /-$/.test(range) ? 5000 : 100;
+                return partialResponse(size, `bytes ${start}-${start + size - 1}/*`);
+            });
+
+            const error = await rejectionOf(loadFromUrl(emptyReader, HTTP_URL, {fetch: stub.fetch, ...AUTO_OPTIONS, maxBytes: 4096}));
+
+            expect(error.message).to.equal(maxBytesMessage(4096));
+            expect(stub.ranges).to.deep.equal(['bytes=0-4095', 'bytes=100-199', 'bytes=200-399', 'bytes=300-599', 'bytes=400-']);
+        });
+
+        it('should stop at maxBytes with length: "auto" when the server gives a huge total, with no request past it', async () => {
+            const stub = createScriptedFetch((range, count) => {
+                if (count === 1) {
+                    return partialResponse(131072, `bytes 0-131071/${HUGE_TOTAL}`);
+                }
+                return partialResponse(68928, `bytes 131072-199999/${HUGE_TOTAL}`);
+            });
+
+            const error = await rejectionOf(loadFromUrl(emptyReader, HTTP_URL, {fetch: stub.fetch, ...AUTO_OPTIONS, maxBytes: 200000}));
+
+            expect(error.message).to.equal(maxBytesMessage(200000));
+            expect(stub.ranges).to.deep.equal(['bytes=0-131071', 'bytes=131072-199999']);
+        });
+
+        it('should reject with length: "auto" when a 206 sends more than maxBytes', async () => {
+            const stub = createScriptedFetch(() => partialResponse(131072, 'bytes 0-131071/300000'));
+
+            const error = await rejectionOf(loadFromUrl(completeReader, HTTP_URL, {fetch: stub.fetch, ...AUTO_OPTIONS, maxBytes: 100000}));
+
+            expect(error.message).to.equal(maxBytesMessage(100000));
+            expect(stub.ranges).to.deep.equal(['bytes=0-99999']);
+        });
+
+        it('should reject with length: "auto" when a 200 to the first read runs past maxBytes', async () => {
+            const stub = createScriptedFetch(() => new Response(new Uint8Array(10000), {status: 200}));
+
+            const error = await rejectionOf(loadFromUrl(completeReader, HTTP_URL, {fetch: stub.fetch, ...AUTO_OPTIONS, maxBytes: 4096}));
+
+            expect(error.message).to.equal(maxBytesMessage(4096));
+            expect(stub.ranges).to.deep.equal(['bytes=0-4095']);
+        });
+
+        it('should reject with length: "auto" when a later read gets a 200 of more than maxBytes', async () => {
+            const stub = createScriptedFetch((range, count) => {
+                if (count === 1) {
+                    return partialResponse(131072, 'bytes 0-131071/300000');
+                }
+                return new Response(new Uint8Array(300000), {status: 200});
+            });
+
+            const error = await rejectionOf(loadFromUrl(createEndReader(150000), HTTP_URL, {
+                fetch: stub.fetch, ...AUTO_OPTIONS, maxBytes: 200000
+            }));
+
+            expect(error.message).to.equal(maxBytesMessage(200000));
+            expect(stub.ranges).to.deep.equal(['bytes=0-131071', 'bytes=131072-199999']);
+        });
+
+        it('should reject with length: "auto" when a later 206 brings the bytes held past maxBytes', async () => {
+            const stub = createScriptedFetch((range, count) => {
+                if (count === 1) {
+                    return partialResponse(131072, 'bytes 0-131071/300000');
+                }
+                return partialResponse(100000, 'bytes 131072-231071/300000');
+            });
+
+            const error = await rejectionOf(loadFromUrl(createEndReader(150000), HTTP_URL, {
+                fetch: stub.fetch, ...AUTO_OPTIONS, maxBytes: 200000
+            }));
+
+            expect(error.message).to.equal(maxBytesMessage(200000));
+            expect(stub.ranges).to.deep.equal(['bytes=0-131071', 'bytes=131072-199999']);
+        });
+
+        it('should resolve with length: "auto" when a later read gets a 200 of a whole file within maxBytes', async () => {
+            const stub = createFetchStub(new Uint8Array(180000), {ignoresLaterRanges: true});
+
+            const tags = await loadFromUrl(createEndReader(150000), HTTP_URL, {fetch: stub.fetch, ...AUTO_OPTIONS, maxBytes: 200000});
+
+            expect(stub.calls.map((call) => call.init.headers.range)).to.deep.equal(['bytes=0-131071', 'bytes=131072-179999']);
+            expect(tags.metadataRange.fetched).to.equal(180000);
+            expect(tags.metadataRange.complete).to.equal(true);
+        });
+
+        it('should clamp a NaN metadata end to maxBytes and not read a 200 to its end', async () => {
+            const body = createCountingStream(300000, 10000);
+            const nanReader = {load: () => Promise.resolve({metadataRange: {start: 0, end: NaN, complete: false}})};
+            const stub = createScriptedFetch((range, count) => {
+                if (count === 1) {
+                    return partialResponse(131072, 'bytes 0-131071/300000');
+                }
+                return new Response(body.stream, {status: 200});
+            });
+
+            const error = await rejectionOf(loadFromUrl(nanReader, HTTP_URL, {fetch: stub.fetch, ...AUTO_OPTIONS, maxBytes: 200000}));
+
+            expect(error.message).to.equal(maxBytesMessage(200000));
+            expect(stub.ranges).to.deep.equal(['bytes=0-131071', 'bytes=131072-199999']);
+            expect(body.state.cancelled).to.equal(true);
+            expect(body.state.pulled).to.be.below(300000);
+        });
+
+        it('should not read a 200 to its end when the loop asks for a fractional end', async () => {
+            const body = createCountingStream(300000, 10000);
+            const fractionReader = {load: () => Promise.resolve({metadataRange: {start: 0, end: 263000.5, complete: false}})};
+            const stub = createScriptedFetch((range, count) => {
+                if (count === 1) {
+                    return partialResponse(131072, 'bytes 0-131071/*');
+                }
+                return new Response(body.stream, {status: 200});
+            });
+
+            const error = await rejectionOf(loadFromUrl(fractionReader, HTTP_URL, {fetch: stub.fetch, ...AUTO_OPTIONS, maxBytes: 265000}));
+
+            expect(error.message).to.equal(maxBytesMessage(265000));
+            expect(stub.ranges).to.deep.equal(['bytes=0-131071', 'bytes=131072-262999.5']);
+            expect(body.state.cancelled).to.equal(true);
+            expect(body.state.pulled).to.be.below(300000);
+        });
+
+        it('should keep the loop\'s own end of a 200 when that end is maxBytes', async () => {
+            const stub = createScriptedFetch((range, count) => {
+                if (count === 1) {
+                    return partialResponse(131072, 'bytes 0-131071/200000');
+                }
+                return new Response(new Uint8Array(300000), {status: 200});
+            });
+
+            const tags = await loadFromUrl(createEndReader(150000), HTTP_URL, {fetch: stub.fetch, ...AUTO_OPTIONS, maxBytes: 200000});
+
+            expect(stub.ranges).to.deep.equal(['bytes=0-131071', 'bytes=131072-199999']);
+            expect(tags.metadataRange.fetched).to.equal(200000);
+            expect(tags.metadataRange.complete).to.equal(true);
+        });
+
+        it('should reject with length: "auto" without a request for a maxBytes of 0', async () => {
+            const stub = createFetchStub(JPEG_BYTES);
+
+            const error = await rejectionOf(loadFromUrl(completeReader, HTTP_URL, {fetch: stub.fetch, ...AUTO_OPTIONS, maxBytes: 0}));
+
+            expect(error.message).to.equal(maxBytesMessage(0));
+            expect(stub.calls).to.deep.equal([]);
+        });
+
+        it('should resolve with length: "auto" when the metadata ends below maxBytes and the loop asked past it', async () => {
+            const stub = createFetchStub(new Uint8Array(300000));
+
+            const tags = await loadFromUrl(createEndReader(190000), HTTP_URL, {fetch: stub.fetch, ...AUTO_OPTIONS, maxBytes: 200000});
+
+            expect(stub.calls.map((call) => call.init.headers.range)).to.deep.equal(['bytes=0-131071', 'bytes=131072-199999']);
+            expect(tags.metadataRange.fetched).to.equal(200000);
+            expect(tags.metadataRange.complete).to.equal(true);
+        });
+
+        it('should resolve a whole-file read of exactly maxBytes bytes', async () => {
+            const stub = createFetchStub(new Uint8Array(4096));
+
+            const tags = await loadFromUrl(sizeReader, HTTP_URL, {fetch: stub.fetch, maxBytes: 4096});
+
+            expect(tags).to.deep.equal({size: 4096});
+        });
+
+        it('should resolve with length: "auto" when a 200 to the first read holds exactly maxBytes bytes', async () => {
+            const stub = createFetchStub(new Uint8Array(4096), {ignoresRange: true});
+
+            const tags = await loadFromUrl(completeReader, HTTP_URL, {fetch: stub.fetch, ...AUTO_OPTIONS, maxBytes: 4096});
+
+            expect(stub.calls.map((call) => call.init.headers.range)).to.deep.equal(['bytes=0-4095']);
+            expect(tags.metadataRange.fetched).to.equal(4096);
+        });
+
+        it('should read the whole file with maxBytes: Infinity', async () => {
+            const stub = createFetchStub(new Uint8Array(300000));
+
+            const tags = await loadFromUrl(sizeReader, HTTP_URL, {fetch: stub.fetch, maxBytes: Infinity});
+
+            expect(tags).to.deep.equal({size: 300000});
+        });
+
+        it('should make the requests of no maxBytes with length: "auto" and maxBytes: Infinity', async () => {
+            const webpBytes = createWebp(400000);
+            const webpReader = createReader({formats: [webp], groups: [exif]});
+            const withoutStub = createFetchStub(webpBytes);
+            const infiniteStub = createFetchStub(webpBytes);
+
+            const withoutTags = await loadFromUrl(webpReader, HTTP_URL, {fetch: withoutStub.fetch, ...AUTO_OPTIONS});
+            const infiniteTags = await loadFromUrl(webpReader, HTTP_URL, {fetch: infiniteStub.fetch, ...AUTO_OPTIONS, maxBytes: Infinity});
+
+            expect(infiniteStub.calls.map((call) => call.init)).to.deep.equal(withoutStub.calls.map((call) => call.init));
+            expect(pickAutoFields(infiniteTags.metadataRange)).to.deep.equal(pickAutoFields(withoutTags.metadataRange));
+        });
+
+        it('should read a numeric length above maxBytes', async () => {
+            const stub = createFetchStub(JPEG_BYTES);
+
+            const tags = await loadFromUrl(reader, HTTP_URL, {fetch: stub.fetch, length: 2000, maxBytes: 1000});
+
+            expect(stub.calls.map((call) => call.init)).to.deep.equal([{method: 'GET', headers: {range: 'bytes=0-1999'}}]);
+            expect(tags).to.deep.equal(await reader.load(JPEG_BYTES.subarray(0, 2000)));
+        });
+
+        it('should decode a data: URL larger than maxBytes', async () => {
+            const tags = await loadFromUrl(reader, toDataUrl(JPEG_BYTES), {maxBytes: 10});
+
+            expect(tags).to.deep.equal(await reader.load(JPEG_BYTES));
+        });
+
+        it('should read a file within maxBytes whole in the GET without a Range after a 416', async () => {
+            const stub = createFetchStub(new Uint8Array(300000), {refusesRange: true});
+
+            const tags = await loadFromUrl(completeReader, HTTP_URL, {fetch: stub.fetch, maxBytes: 300000, ...AUTO_OPTIONS});
+
+            expect(stub.calls.map((call) => call.init)).to.deep.equal([
+                {method: 'GET', headers: {range: 'bytes=0-131071'}},
+                {method: 'GET'}
+            ]);
+            expect(tags.metadataRange.fetched).to.equal(300000);
+        });
+
+        it('should reject when the GET without a Range after a 416 sends more than maxBytes', async () => {
+            const stub = createFetchStub(new Uint8Array(300000), {refusesRange: true});
+
+            const error = await rejectionOf(loadFromUrl(completeReader, HTTP_URL, {fetch: stub.fetch, maxBytes: 299999, ...AUTO_OPTIONS}));
+
+            expect(error.message).to.equal(maxBytesMessage(299999));
+            expect(stub.calls.map((call) => call.init)).to.deep.equal([
+                {method: 'GET', headers: {range: 'bytes=0-131071'}},
+                {method: 'GET'}
+            ]);
+        });
+    });
+
     describe('equivalence over a loopback server', () => {
         let server;
         let baseUrl;
@@ -626,6 +950,49 @@ function createFetchStub(bytes, {status, statusText, ignoresRange, ignoresLaterR
         }));
     };
     return stub;
+}
+
+// A fetch whose `answer(range, count)` gives the response to each request; `ranges` records the Range headers.
+function createScriptedFetch(answer) {
+    const stub = {ranges: []};
+    stub.fetch = (url, init) => {
+        stub.ranges.push(init.headers ? init.headers.range : undefined);
+        return Promise.resolve().then(() => answer(stub.ranges[stub.ranges.length - 1], stub.ranges.length));
+    };
+    return stub;
+}
+
+function partialResponse(size, contentRange) {
+    return new Response(new Uint8Array(size), {status: 206, headers: {'content-range': contentRange}});
+}
+
+// A body of `size` bytes in `chunkSize` chunks that counts the bytes pulled from it and notes a cancel.
+function createCountingStream(size, chunkSize) {
+    const state = {pulled: 0, cancelled: false};
+    const stream = new ReadableStream({
+        pull(controller) {
+            if (state.pulled >= size) {
+                controller.close();
+                return;
+            }
+            const length = Math.min(chunkSize, size - state.pulled);
+            state.pulled += length;
+            controller.enqueue(new Uint8Array(length));
+        },
+        cancel() {
+            state.cancelled = true;
+        }
+    }, {highWaterMark: 0});
+    return {stream, state};
+}
+
+// A reader whose metadata ends at `end` and is complete once the bytes read reach it.
+function createEndReader(end) {
+    return {load: (buffer) => Promise.resolve({metadataRange: {start: 0, end, complete: buffer.byteLength >= end}})};
+}
+
+function maxBytesMessage(limit) {
+    return `loadFromUrl: reading the URL needs more than maxBytes (${limit} bytes); pass a larger maxBytes, or Infinity for no limit`;
 }
 
 // The fetch of Node 20 and 22 answers a ranged read of a blob: URL with one byte too few.

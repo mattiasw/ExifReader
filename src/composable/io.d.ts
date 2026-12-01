@@ -25,8 +25,8 @@ type FetchResponse = {
     headers: {get(name: string): string | null},
     arrayBuffer(): Promise<ArrayBuffer>
 };
-type UrlOptions = {fetch?: (url: string, init?: FetchInit) => Promise<FetchResponse>};
-type FileOptions = {fetch?: never};
+type UrlOptions = {fetch?: (url: string, init?: FetchInit) => Promise<FetchResponse>, maxBytes?: number};
+type FileOptions = {fetch?: never, maxBytes?: never};
 
 /**
  * Reads the metadata of the file at a URL with a reader made by createReader.
@@ -35,9 +35,12 @@ type FileOptions = {fetch?: never};
  * @param url An http:, https:, blob: or data: URL, resolved as fetch resolves
  *     it. No host is refused: validate a URL you did not choose.
  * @param options The reader's load options, checked by `reader.load` after
- *     the read, plus `length` and `fetch`. `length` is a number for the first
- *     bytes, or `'auto'` with `includeOffsets: true` for the metadata bytes.
- *     `fetch` is called as `fetch(url, init)` for every request.
+ *     the read, plus `length`, `fetch` and `maxBytes`. `length` is a number
+ *     for the first bytes, or `'auto'` with `includeOffsets: true` for the
+ *     metadata bytes. `fetch` is called as `fetch(url, init)` for every
+ *     request. `maxBytes` caps the bytes read from a server with
+ *     `length: 'auto'` or without `length`: 128 MiB by default, `Infinity`
+ *     for no limit.
  * @returns A Promise of what `reader.load` returns: grouped tags unless
  *     `expanded` is false. Every failure is a rejection.
  */

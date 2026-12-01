@@ -1129,7 +1129,8 @@ there is a path. `loadFromFile(reader, path, options)` takes a path as `node:fs`
 reads it, or a file: `URL`, and reads it with `fs.openAsBlob`, so it needs
 Node 22.17 or later on Node 22, or Node 24 or later.
 
-Both take the options of `reader.load`, plus `length`, and return a Promise of
+Both take the options of `reader.load`, plus `length`, and `loadFromUrl` also
+takes `fetch` and `maxBytes` (both below). They return a Promise of
 what `reader.load` returns: grouped output by default, flat with
 `expanded: false`. They never throw; every failure is a rejection. `reader.load`
 checks its own options after the bytes are read, so an option it does not take
@@ -1144,9 +1145,16 @@ rejects only then.
   `metadataRange` then also has `buffer` (an `ArrayBuffer` of the bytes up to
   `metadataRange.end`), `fetched` and `requests`.
 
-Only a numeric `length` limits how many bytes are read from a server:
-`length: 'auto'` or no `length` reads as much as the server sends. A data: URL
-or a file has no limit beyond what you pass.
+`loadFromUrl` reads at most `maxBytes` bytes from a server with
+`length: 'auto'` or without `length`: 134217728 (128 MiB) unless you pass
+another non-negative integer, or `Infinity` for no limit. Without `length` it
+rejects when the file is larger. With `length: 'auto'` it looks for the
+metadata in those bytes: it rejects when it would have to read past them, or,
+when its last request stops there, resolves with what they give
+(`metadataRange.complete` is then false if the metadata runs past them). A
+numeric `length` is its own limit, and a data: URL or a file has no limit beyond
+what you pass. Where the response body is not a stream (a `fetch` option whose
+response has no `body.getReader`), the whole body is read before the rejection.
 
 In Node 20 and 22, `fetch` answers each ranged read of a blob: URL with one
 byte too few, so there `length: n` reads one byte less of a blob: URL and
@@ -1366,6 +1374,7 @@ describes them the same way. What differs when you move over from
 | A URL | `ExifReader.load(url, {length})` | `loadFromUrl(reader, url, {length})` from `exifreader/io` |
 | A path | `ExifReader.load(path, {length})` | `loadFromFile(reader, path, {length})` from `exifreader/io` |
 | `length: 'auto'` | Needs `expanded: true` and `includeOffsets: true` | Needs `includeOffsets: true`, in `loadFromUrl` and `loadFromFile` |
+| Bytes read from a server | As many as the server sends, with `length: 'auto'` or without `length` | At most `maxBytes` in `loadFromUrl`, 128 MiB by default |
 | `domParser` and `decompress` | Options of `load` | Passed to `createReader` |
 | XMP outside browsers | Looks for `@xmldom/xmldom` when no `domParser` is given | Needs `domParser`; nothing is looked up |
 | `includeTags` and `excludeTags` | Always available | Need `tagFilter` from `exifreader/core` in `createReader` |
