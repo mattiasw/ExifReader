@@ -4,11 +4,9 @@
 
 import {rangedLoad} from './ranged-load.js';
 import {fetchRange} from '../../fetch-range.js';
-import {decodeDataUri} from '../../data-uri.js';
+import {decodeDataUri, isDataUri} from '../../data-uri.js';
 
 const NAME = 'loadFromUrl';
-// As fetch decides it: the media type ends in ";base64", in any case, spaces allowed.
-const BASE64_MEDIA_TYPE = /; *base64 *$/i;
 
 /**
  * Reads the metadata of the file at a URL with a reader made by createReader.
@@ -55,15 +53,11 @@ function resolveUrl(url) {
 }
 
 function openDataUrl(href) {
-    const fragmentIndex = href.indexOf('#');
-    const dataUrl = fragmentIndex === -1 ? href : href.substring(0, fragmentIndex);
-    const commaIndex = dataUrl.indexOf(',');
-    if (commaIndex === -1) {
+    if (!isDataUri(href)) {
         throw new TypeError(NAME + ': the data: URL has no comma');
     }
-    const header = BASE64_MEDIA_TYPE.test(dataUrl.substring('data:'.length, commaIndex)) ? 'data:;base64,' : 'data:,';
     return {
-        bytes: decodeDataUri(header + dataUrl.substring(commaIndex + 1), throwWithoutAtob),
+        bytes: decodeDataUri(href, throwWithoutAtob),
         noMetadataMessage: NAME + ': length: "auto" found no metadata in the data: URL'
     };
 }

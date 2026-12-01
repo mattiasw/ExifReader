@@ -181,6 +181,12 @@ describe('exif-reader', function () {
                 });
             });
 
+            it('should load a data URI with outer spaces, an uppercase ;BASE64 and a fragment', async () => {
+                const tags = await ExifReader.load(' ' + DATA_URI_BASE64.replace(';base64,', ';BASE64,') + '#x');
+
+                expect(tags).to.deep.equal(TAGS);
+            });
+
             it('should load data when a URL-encoded data URI is passed in', (done) => {
                 ExifReader.load(DATA_URI_URL_ENC).then((tags) => {
                     expect(tags).to.deep.equal(TAGS);
@@ -3623,6 +3629,16 @@ describe('exif-reader', function () {
                 swapForAutoTest({end: 4});
 
                 const tags = await ExifReader.load('data:,abcdefgh', AUTO_OPTIONS);
+
+                expect(tags.metadataRange.complete).to.equal(true);
+                expect(tags.metadataRange.buffer.byteLength).to.equal(4);
+                expect(tags.metadataRange.requests).to.equal(0);
+            });
+
+            it('should load a data URI with a leading space and a fragment', async () => {
+                swapForAutoTest({end: 4});
+
+                const tags = await ExifReader.load(' data:;base64,YWJjZGVmZ2g=#x', AUTO_OPTIONS);
 
                 expect(tags.metadataRange.complete).to.equal(true);
                 expect(tags.metadataRange.buffer.byteLength).to.equal(4);

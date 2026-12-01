@@ -617,6 +617,29 @@ describe('file-loaders', () => {
 
             expect(Array.from(new Uint8Array(buffer))).to.deep.equal([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
         });
+
+        [
+            'data:image/png;base64,QUJD#x',
+            'data:image/png;base64,QU%4AD#a,b',
+            '\u0000 data:image/png;base64,QUJD \u001f',
+            '\u0000 data:,abc \u001f',
+            'data:image/png;BASE64,QUJD',
+            'data:image/png; base64,QUJD',
+            'data:image/png;base64 ,QUJD',
+            'data:image/png;charset=utf-8;base64,QUJD',
+            'data:image/png;base64;x=y,QUJD',
+            'data:image/png;base64x,QUJD',
+            'DATA:,abc',
+            'data:,ab#cd',
+            'data:,ab #cd'
+        ].forEach((dataUri) => {
+            it(`should resolve ${JSON.stringify(dataUri)} with the bytes fetch gives`, async () => {
+                const buffer = await loadFile(dataUri);
+
+                expect(Array.from(new Uint8Array(buffer)))
+                    .to.deep.equal(Array.from(new Uint8Array(await (await fetch(dataUri)).arrayBuffer())));
+            });
+        });
     });
 
     describe('loadFileObject', () => {

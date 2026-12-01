@@ -3,8 +3,48 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 import {expect} from 'chai';
-import {decodeDataUri} from '../../src/data-uri.js';
-import {swapProperties} from './test-utils.js';
+import {decodeDataUri, isDataUri} from '../../src/data-uri.js';
+import {swapProperties, expectTimeRatioBelow, LINEAR_TIME_TIMEOUT_MS} from './test-utils.js';
+
+describe('isDataUri', () => {
+    [
+        ' \u0001data:,x',
+        'DATA:,x',
+        'Data:image/png;charset=x;base64,QUJD',
+        'data:,a#b'
+    ].forEach((string) => {
+        it(`should accept ${JSON.stringify(string)}`, () => {
+            expect(isDataUri(string)).to.equal(true);
+        });
+    });
+
+    [
+        'data:image/png;base64',
+        'data:image/png;base64#,QUJD',
+        'image.jpg',
+        'x data:,y',
+        '\u00a0data:,x',
+        '!data:,x',
+        '',
+        '   '
+    ].forEach((string) => {
+        it(`should reject ${JSON.stringify(string)}`, () => {
+            expect(isDataUri(string)).to.equal(false);
+        });
+    });
+
+    it('should not slow down quadratically on a long string without a comma', function () {
+        this.timeout(LINEAR_TIME_TIMEOUT_MS);
+        this.retries(2);
+        const baselineString = 'data:' + 'a'.repeat(20000);
+        const string = 'data:' + 'a'.repeat(160000);
+        expect(expectTimeRatioBelow(
+            () => isDataUri(baselineString),
+            () => isDataUri(string),
+            24
+        )).to.equal(false);
+    });
+});
 
 describe('decodeDataUri', () => {
     const ALL_BYTES = Array.from({length: 256}, (_, i) => i);
@@ -177,6 +217,88 @@ describe('decodeDataUri', () => {
             restore();
         }
         expect(Array.from(new Uint8Array(buffer))).to.deep.equal([0x61, 0x20, 0x62]);
+    });
+
+    describe('with a fragment', () => {
+        it('should drop the fragment before decoding a base64 payload', () => {
+            expectBothWays('data:image/png;base64,QUJD#x', [0x41, 0x42, 0x43]);
+            expectBothWays('data:image/png;base64,QU%4AD#a,b', [0x41, 0x42, 0x43]);
+        });
+
+        it('should drop the fragment before decoding a text payload', () => {
+            expectBothWays('data:,ab#cd', [0x61, 0x62]);
+        });
+
+        it('should keep a control character or a space before the fragment', () => {
+            expectBothWays('data:,ab\u0001#x', [0x61, 0x62, 0x01]);
+            expectBothWays('data:,ab #cd', [0x61, 0x62, 0x20]);
+        });
+    });
+
+    describe('with leading and trailing C0 control or space characters', () => {
+        it('should strip them around a base64 data URI', () => {
+            expectBothWays('\u0000 data:image/png;base64,QUJD \u001f', [0x41, 0x42, 0x43]);
+        });
+
+        it('should strip them around a text data URI', () => {
+            expectBothWays('\u0000 data:,abc \u001f', [0x61, 0x62, 0x63]);
+        });
+
+        it('should keep a trailing character above U+0020', () => {
+            expectBothWays('data:,a!', [0x61, 0x21]);
+        });
+
+        [' ', '\u0001'].forEach((character) => {
+            it(`should not slow down quadratically on a long inner run of ${JSON.stringify(character)}`, function () {
+                this.timeout(LINEAR_TIME_TIMEOUT_MS);
+                this.retries(2);
+                const baselineUri = 'data:,a' + character.repeat(20000) + 'b';
+                const uri = 'data:,a' + character.repeat(160000) + 'b';
+                const bytes = new Uint8Array(expectTimeRatioBelow(
+                    () => decodeDataUri(baselineUri),
+                    () => decodeDataUri(uri),
+                    24
+                ));
+                expect(bytes.length).to.equal(160002);
+                expect(bytes[0]).to.equal(0x61);
+                expect(bytes[1]).to.equal(character.charCodeAt(0));
+                expect(bytes[160001]).to.equal(0x62);
+            });
+        });
+    });
+
+    describe('with a media type', () => {
+        const BASE64_BYTES = [0x41, 0x42, 0x43];
+        const TEXT_BYTES = [0x51, 0x55, 0x4a, 0x44];
+
+        [
+            ['data:image/png;BASE64,QUJD', BASE64_BYTES],
+            ['data:image/png;Base64,QUJD', BASE64_BYTES],
+            ['data:image/png; base64,QUJD', BASE64_BYTES],
+            ['data:image/png;base64 ,QUJD', BASE64_BYTES],
+            ['data:image/png;charset=x;base64,QUJD', BASE64_BYTES],
+            ['DATA:image/png;base64,QUJD', BASE64_BYTES],
+            ['data:image/png;base64;x=y,QUJD', TEXT_BYTES],
+            ['data:image/png;base64x,QUJD', TEXT_BYTES],
+            ['data:base64,QUJD', TEXT_BYTES],
+            ['data:image/png;ba\u017fe64,QUJD', TEXT_BYTES]
+        ].forEach(([dataUri, bytes]) => {
+            it(`should decode ${JSON.stringify(dataUri)} to ${bytes === BASE64_BYTES ? 'base64' : 'text'} bytes`, () => {
+                expectBothWays(dataUri, bytes);
+            });
+        });
+
+        it('should not slow down quadratically on a long run of spaces in the media type', function () {
+            this.timeout(LINEAR_TIME_TIMEOUT_MS);
+            this.retries(2);
+            const baselineUri = 'data:;' + ' '.repeat(20000) + ',ab';
+            const uri = 'data:;' + ' '.repeat(160000) + ',ab';
+            expect(Array.from(new Uint8Array(expectTimeRatioBelow(
+                () => decodeDataUri(baselineUri),
+                () => decodeDataUri(uri),
+                24
+            )))).to.deep.equal([0x61, 0x62]);
+        });
     });
 
     describe('with a percent-encoded base64 payload', () => {
