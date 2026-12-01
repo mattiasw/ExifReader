@@ -4,7 +4,7 @@
     "consumers": {
         "webpack": {
             "composable-io-file": 11513,
-            "composable-io-url": 12499,
+            "composable-io-url": 12772,
             "composable-jpeg-datetime": 12737,
             "composable-jpeg-datetime-filter": 14510,
             "composable-jpeg-exif": 19282,
@@ -17,7 +17,7 @@
         },
         "esbuild": {
             "composable-io-file": 11877,
-            "composable-io-url": 12841,
+            "composable-io-url": 13104,
             "composable-jpeg-datetime": 12868,
             "composable-jpeg-datetime-filter": 14678,
             "composable-jpeg-exif": 19199,
