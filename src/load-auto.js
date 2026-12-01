@@ -6,8 +6,9 @@
 
 import {
     fetchRange, nodeGetRange, readLocalFileRange, readFileObjectRange,
-    concatBuffers, isFilePathOrURL, isBrowserFileObject, isDataUri, dataUriToBuffer,
+    concatBuffers, isFilePathOrURL, isBrowserFileObject, dataUriToBuffer,
 } from './file-loaders.js';
+import {isDataUri} from './data-uri.js';
 import {adaptiveLoop as runAdaptiveLoop, bufferByteLength} from './adaptive-loop.js';
 import {objectAssign, assertPromiseSupport, isArrayBufferViewLike} from './utils.js';
 

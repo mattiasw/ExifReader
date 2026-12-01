@@ -215,6 +215,10 @@ Where `file` is one of
 *  File path on a local file system (Node.js)
 *  URL (browser or Node.js; remember that in a browser context the remote server
    has to set CORS headers that allow for remote loading of the file)
+*  Data URI. It is decoded as it is written: the fragment and outer spaces are
+   dropped, but the other rewrites a URL parser makes (tabs and newlines
+   removed, a `?` or a path starting with `/` percent-encoded) are not applied,
+   so a few unusual data URIs decode differently than `fetch` decodes them.
 
 For an Exif tag, `value` keeps the form the tag is stored in. ASCII text is an
 array of strings, so `DateTimeOriginal` is `['2011:03:01 10:53:40']`. A

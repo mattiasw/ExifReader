@@ -10,7 +10,7 @@
 
 import {isArrayBufferViewLike} from './utils.js';
 import NodeRequire from './node-require.js';
-import {decodeDataUri} from './data-uri.js';
+import {decodeDataUri, isDataUri} from './data-uri.js';
 import {
     fetchRange as fetchRangeThrough, legacyRange, rejectInvalidLength, isEmptyRange, buildRangeHeader, isByteLimit,
     createByteCollector, totalSizeFromRangeHeaders,
@@ -23,10 +23,6 @@ export function isFilePathOrURL(data) {
 
 export function isBrowserFileObject(data) {
     return (typeof File !== 'undefined') && (data instanceof File);
-}
-
-export function isDataUri(filename) {
-    return /^data:[^;,]*(;base64)?,/.test(filename);
 }
 
 /**
