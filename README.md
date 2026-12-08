@@ -538,6 +538,9 @@ Requirements and caveats:
 - Not supported for plain TIFF or bare JPEG XL codestreams. They have no
   leading metadata container, so the loop has no convergence signal and
   will reject with an error.
+- A WebP file stores Exif and XMP after the image data, so for a WebP with
+  metadata `length: 'auto'` reads the whole file, in at most two requests. The
+  same goes for an AVIF or HEIC file whose metadata lies after the image data.
 - For WebP, `length: 'auto'` looks for metadata up to the end the RIFF
   header declares, which takes at most two requests when that end is the
   end of the file. It can miss a chunk past that end, from a writer that
