@@ -14,6 +14,7 @@ import {allFormats, webp} from '../../../../src/composable/formats.js';
 import {allGroups, exif} from '../../../../src/composable/groups.js';
 import ExifReader from '../../../../src/exif-reader.js';
 import {swapProperties} from '../../test-utils.js';
+import {getPng, getTextChunk, getPaddingChunk} from '../../loadview-inventory-images.js';
 
 const IMAGES_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'fixtures', 'images');
 const JPEG_BYTES = fs.readFileSync(path.resolve(IMAGES_PATH, 'test.jpg'));
@@ -646,6 +647,16 @@ describe('composable io loadFromUrl', function () {
 
             expect(error.message).to.equal(maxBytesMessage(200000));
             expect(stub.ranges).to.deep.equal(['bytes=0-131071', 'bytes=131072-199999']);
+        });
+
+        it('should reject with length: "auto" a PNG whose IEND lies past maxBytes, after one read up to maxBytes', async () => {
+            const bytes = Buffer.from(getPng(getTextChunk('Comment', 'hello'), getPaddingChunk(2 * 1024 * 1024)), 'latin1');
+            const stub = createFetchStub(bytes);
+
+            const error = await rejectionOf(loadFromUrl(reader, HTTP_URL, {fetch: stub.fetch, ...AUTO_OPTIONS, maxBytes: 1500000}));
+
+            expect(error.message).to.equal(maxBytesMessage(1500000));
+            expect(stub.calls.map((call) => call.init.headers.range)).to.deep.equal(['bytes=0-131071', 'bytes=131072-1499999']);
         });
 
         it('should reject with length: "auto" when a 206 sends more than maxBytes', async () => {

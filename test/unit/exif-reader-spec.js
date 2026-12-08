@@ -86,6 +86,7 @@ import {
     getExifBox,
     getXmlBox,
     getBrobBox,
+    getPaddingChunk,
 } from './loadview-inventory-images.js';
 
 const OFFSET_TEST_VALUE = 4711;
@@ -96,6 +97,10 @@ const OFFSET_TEST_VALUE_ICC2_2 = 47110;
 const OFFSET_TEST_VALUE_ICC2_3 = 67110;
 const OFFSET_TEST_VALUE_MAKER_NOTE = 4812;
 const WEBP_IMAGE_DATA_LENGTH = 2 * 1024 * 1024;
+const PNG_IDAT_LENGTH = 1024 * 1024;
+const PNG_IEND_CHUNK_LENGTH = 12;
+// The signature (8 bytes), the IHDR chunk (12 + 13) and the tEXt chunk (12 + 13).
+const PNG_TEXT_FIRST_METADATA_END = 58;
 
 const restoreFunctions = [];
 
@@ -3388,6 +3393,15 @@ describe('exif-reader', function () {
                 });
             });
         });
+
+        it('should leave the end open for a PNG cut before IEND', () => {
+            const cutPng = getArrayBuffer(getPngWithLargeIdat().slice(0, 128 * 1024));
+
+            const tags = ExifReader.load(cutPng, {expanded: true, includeOffsets: true});
+
+            expect(tags.metadataRange.complete).to.equal(false);
+            expect(tags.metadataRange.end).to.equal(Infinity);
+        });
     });
 
     describe('Exif tag dictionaries', () => {
@@ -3778,6 +3792,68 @@ describe('exif-reader', function () {
                     expect(tags.metadataRange.end).to.equal(fullBuffer.byteLength);
                     expect(tags.metadataRange.requests).to.equal(2);
                     expect(fetchCalls).to.have.lengthOf(2);
+                    expect(warnings.some((w) => /did not converge/i.test(w))).to.equal(false);
+                });
+            });
+
+            describe('a PNG with a large IDAT chunk', () => {
+                it('should read a PNG with its text before the image data in 2 fetches', async () => {
+                    const fullBuffer = getArrayBuffer(getPngWithLargeIdat());
+                    installFetchMock(fullBuffer);
+
+                    const tags = await ExifReader.load(URL, AUTO_OPTIONS);
+
+                    expectSameResultAsFullParse(tags, fullBuffer);
+                    expect(tags.metadataRange.complete).to.equal(true);
+                    expect(tags.metadataRange.end).to.equal(PNG_TEXT_FIRST_METADATA_END);
+                    expect(tags.metadataRange.requests).to.equal(2);
+                    expect(fetchCalls.map(({range}) => range)).to.deep.equal(['bytes=0-131071', `bytes=131072-${fullBuffer.byteLength - 1}`]);
+                    expect(warnings.some((w) => /did not converge/i.test(w))).to.equal(false);
+                });
+
+                [
+                    {name: 'no Content-Range', contentRangeTotal: 'absent'},
+                    {name: 'a Content-Range with an unknown total', contentRangeTotal: 'unknown'},
+                ].forEach(({name, contentRangeTotal}) => {
+                    it(`should read a PNG with its text before the image data in 2 fetches when each 206 has ${name}`, async () => {
+                        const fullBuffer = getArrayBuffer(getPngWithLargeIdat());
+                        installFetchMock(fullBuffer, {contentRangeTotal});
+
+                        const tags = await ExifReader.load(URL, AUTO_OPTIONS);
+
+                        expectSameResultAsFullParse(tags, fullBuffer);
+                        expect(tags.metadataRange.complete).to.equal(true);
+                        expect(tags.metadataRange.end).to.equal(PNG_TEXT_FIRST_METADATA_END);
+                        expect(tags.metadataRange.requests).to.equal(2);
+                        expect(fetchCalls.map(({range}) => range)).to.deep.equal(['bytes=0-131071', 'bytes=131072-']);
+                        expect(warnings.some((w) => /did not converge/i.test(w))).to.equal(false);
+                    });
+                });
+
+                it('should find the text of a PNG that stores it after the image data in 2 fetches', async () => {
+                    const fullBuffer = getArrayBuffer(getPngWithLargeIdat({textAfterIdat: true}));
+                    installFetchMock(fullBuffer);
+
+                    const tags = await ExifReader.load(URL, AUTO_OPTIONS);
+
+                    expect(tags.pngText.Comment.description).to.equal('hello');
+                    expect(tags.metadataRange.complete).to.equal(true);
+                    expect(tags.metadataRange.end).to.equal(fullBuffer.byteLength - PNG_IEND_CHUNK_LENGTH);
+                    expect(tags.metadataRange.requests).to.equal(2);
+                    expect(warnings.some((w) => /did not converge/i.test(w))).to.equal(false);
+                });
+
+                it('should read a PNG without IEND in 2 fetches and leave its end open', async () => {
+                    const fullBuffer = getArrayBuffer(getPngWithLargeIdat({withIend: false}));
+                    installFetchMock(fullBuffer);
+
+                    const tags = await ExifReader.load(URL, AUTO_OPTIONS);
+
+                    expect(tags.pngText.Comment.description).to.equal('hello');
+                    expect(tags.metadataRange.complete).to.equal(false);
+                    expect(tags.metadataRange.end).to.equal(Infinity);
+                    expect(tags.metadataRange.requests).to.equal(2);
+                    expect(tags.metadataRange.buffer.byteLength).to.equal(fullBuffer.byteLength);
                     expect(warnings.some((w) => /did not converge/i.test(w))).to.equal(false);
                 });
             });
@@ -4448,6 +4524,32 @@ describe('exif-reader', function () {
                 });
             });
 
+            describe('a PNG with a large IDAT chunk', () => {
+                let warnSpy;
+
+                beforeEach(() => {
+                    warnSpy = getConsoleWarnSpy();
+                });
+
+                afterEach(() => {
+                    warnSpy.reset();
+                });
+
+                it('should read a PNG with its text before the image data in 2 requests via Node http', async () => {
+                    const fullBuffer = getArrayBuffer(getPngWithLargeIdat());
+                    installHttpMock(Buffer.from(fullBuffer));
+
+                    const tags = await ExifReader.load(URL, AUTO_OPTIONS);
+
+                    expectSameResultAsFullParse(tags, fullBuffer);
+                    expect(tags.metadataRange.complete).to.equal(true);
+                    expect(tags.metadataRange.end).to.equal(PNG_TEXT_FIRST_METADATA_END);
+                    expect(tags.metadataRange.requests).to.equal(2);
+                    expect(getCalls.map(({range}) => range)).to.deep.equal(['bytes=0-131071', `bytes=131072-${fullBuffer.byteLength - 1}`]);
+                    expect(warnSpy.hasWarned).to.equal(false);
+                });
+            });
+
             [
                 {name: 'a 416', options: {contentRangeTotal: 'absent', pastEnd416: true}},
                 {name: 'an empty 206', options: {contentRangeTotal: 'absent'}},
@@ -4555,10 +4657,12 @@ describe('exif-reader', function () {
             const FILE_DESCRIPTOR = 42;
             const FULL_SIZE = 300000;
             let fsCalls;
+            let fileBytes;
             let originalRequire;
 
             beforeEach(() => {
                 fsCalls = {open: 0, stat: 0, read: [], close: 0};
+                fileBytes = undefined;
                 originalRequire = global.__non_webpack_require__;
                 global.__non_webpack_require__ = function (moduleName) {
                     if (moduleName === 'fs') {
@@ -4569,11 +4673,15 @@ describe('exif-reader', function () {
                             },
                             stat(_filename, callback) {
                                 fsCalls.stat++;
-                                callback(undefined, {size: FULL_SIZE});
+                                callback(undefined, {size: fileBytes ? fileBytes.length : FULL_SIZE});
                             },
                             read(fd, {buffer, length, position}, callback) {
                                 fsCalls.read.push({fd, length, position});
-                                buffer.fill(0x42);
+                                if (fileBytes) {
+                                    fileBytes.copy(buffer, 0, position, position + length);
+                                } else {
+                                    buffer.fill(0x42);
+                                }
                                 callback(undefined);
                             },
                             close(_fd, callback) {
@@ -4610,6 +4718,34 @@ describe('exif-reader', function () {
                 await ExifReader.load(FILENAME, AUTO_OPTIONS);
 
                 expect(fsCalls.stat).to.equal(1);
+            });
+
+            describe('a PNG with a large IDAT chunk', () => {
+                let warnSpy;
+
+                beforeEach(() => {
+                    warnSpy = getConsoleWarnSpy();
+                });
+
+                afterEach(() => {
+                    warnSpy.reset();
+                });
+
+                it('should read a PNG with its text before the image data in 2 reads', async () => {
+                    fileBytes = getArrayBuffer(getPngWithLargeIdat());
+
+                    const tags = await ExifReader.load(FILENAME, AUTO_OPTIONS);
+
+                    expectSameResultAsFullParse(tags, fileBytes);
+                    expect(tags.metadataRange.complete).to.equal(true);
+                    expect(tags.metadataRange.end).to.equal(PNG_TEXT_FIRST_METADATA_END);
+                    expect(tags.metadataRange.requests).to.equal(2);
+                    expect(fsCalls.read.map(({position, length}) => ({position, length}))).to.deep.equal([
+                        {position: 0, length: 131072},
+                        {position: 131072, length: fileBytes.length - 131072}
+                    ]);
+                    expect(warnSpy.hasWarned).to.equal(false);
+                });
             });
         });
 
@@ -4661,6 +4797,37 @@ describe('exif-reader', function () {
                 expect(tags.metadataRange.requests).to.equal(2);
                 expect(tags.metadataRange.complete).to.equal(true);
                 expect(tags.metadataRange.buffer).to.be.instanceOf(ArrayBuffer);
+            });
+
+            describe('a PNG with a large IDAT chunk', () => {
+                let warnSpy;
+
+                beforeEach(() => {
+                    warnSpy = getConsoleWarnSpy();
+                });
+
+                afterEach(() => {
+                    warnSpy.reset();
+                });
+
+                it('should read a PNG with its text before the image data in 2 reads', async () => {
+                    const fullBytes = new Uint8Array(getArrayBuffer(getPngWithLargeIdat()));
+                    const file = new global.File();
+                    file.size = fullBytes.length;
+                    file.slice = (start, end) => {
+                        fileSlices.push({start, end});
+                        return {size: end - start, arrayBuffer: () => Promise.resolve(fullBytes.slice(start, end).buffer)};
+                    };
+
+                    const tags = await ExifReader.load(file, AUTO_OPTIONS);
+
+                    expectSameResultAsFullParse(tags, fullBytes.buffer);
+                    expect(tags.metadataRange.complete).to.equal(true);
+                    expect(tags.metadataRange.end).to.equal(PNG_TEXT_FIRST_METADATA_END);
+                    expect(tags.metadataRange.requests).to.equal(2);
+                    expect(fileSlices).to.deep.equal([{start: 0, end: 131072}, {start: 131072, end: fullBytes.length}]);
+                    expect(warnSpy.hasWarned).to.equal(false);
+                });
             });
         });
     });
@@ -6517,6 +6684,26 @@ function getPngWithChunks(...chunks) {
         + getPngChunk('IHDR', getByteStringFromNumber(1, 4) + getByteStringFromNumber(1, 4) + '\x08\x02\x00\x00\x00')
         + chunks.join('')
         + getPngChunk('IEND', '');
+}
+
+// A PNG with a tEXt Comment chunk before (or after) an IDAT chunk of PNG_IDAT_LENGTH bytes.
+function getPngWithLargeIdat({textAfterIdat = false, withIend = true} = {}) {
+    const text = getPngChunk('tEXt', 'Comment\x00hello');
+    const idat = getPaddingChunk(PNG_IDAT_LENGTH);
+    const png = textAfterIdat ? getPngWithChunks(idat, text) : getPngWithChunks(text, idat);
+    return withIend ? png : png.slice(0, -PNG_IEND_CHUNK_LENGTH);
+}
+
+function expectSameResultAsFullParse(tags, fullBuffer) {
+    const {metadataRange: {start, end, complete, blocks}, ...groups} = tags;
+    const {metadataRange: fullRange, ...fullGroups} = ExifReader.load(fullBuffer, {expanded: true, includeOffsets: true});
+    expect(groups).to.deep.equal(fullGroups);
+    expect({start, end, complete, blocks}).to.deep.equal({
+        start: fullRange.start,
+        end: fullRange.end,
+        complete: fullRange.complete,
+        blocks: fullRange.blocks
+    });
 }
 
 // Large enough that 4 times it exceeds the 1 MiB decompressed value allowance.

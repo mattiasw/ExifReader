@@ -316,6 +316,76 @@ describe('adaptive-loop', () => {
             expect(tags.metadataRange.requests).to.equal(2);
         });
 
+        describe('with an open end', () => {
+            const SIZE = INITIAL_LENGTH * 5;
+            let warnings;
+
+            beforeEach(() => {
+                warnings = [];
+                restore = swapProperties(console, {warn: (message) => warnings.push(message)});
+            });
+
+            it('should read the rest of a file of known size in one request', async () => {
+                const file = createFile(SIZE);
+
+                const tags = await adaptiveLoop({readRange: file.readRange, parse: parseUntilWhole, concat, sliceToEnd});
+
+                expect(file.reads.map((read) => read.slice(0, 2))).to.deep.equal([[0, INITIAL_LENGTH], [INITIAL_LENGTH, SIZE]]);
+                expect(tags.metadataRange.requests).to.equal(2);
+                expect(warnings).to.deep.equal([]);
+            });
+
+            it('should read the rest of a file with no total size in one request', async () => {
+                const reads = [];
+                const readRange = getReadRangeWithoutTotal(createFile(SIZE), reads);
+
+                const tags = await adaptiveLoop({readRange, parse: parseUntilWhole, concat, sliceToEnd});
+
+                expect(reads).to.deep.equal([[0, INITIAL_LENGTH], [INITIAL_LENGTH, Infinity]]);
+                expect(tags.metadataRange.requests).to.equal(2);
+                expect(warnings).to.deep.equal([]);
+            });
+
+            it('should stop at the known size of a file whose end never closes', async () => {
+                const file = createFile(SIZE);
+
+                const tags = await adaptiveLoop({readRange: file.readRange, parse: parseNeverClosed, concat, sliceToEnd});
+
+                expect(file.reads.map((read) => read.slice(0, 2))).to.deep.equal([[0, INITIAL_LENGTH], [INITIAL_LENGTH, SIZE]]);
+                expect(tags.metadataRange.requests).to.equal(2);
+                expect(tags.metadataRange.complete).to.equal(false);
+                expect(tags.metadataRange.fetched).to.equal(SIZE);
+                expect(warnings).to.deep.equal([]);
+            });
+
+            it('should confirm the end of a file with no total size whose end never closes', async () => {
+                const reads = [];
+                const readRange = getReadRangeWithoutTotal(createFile(SIZE), reads);
+
+                const tags = await adaptiveLoop({readRange, parse: parseNeverClosed, concat, sliceToEnd});
+
+                expect(reads).to.deep.equal([[0, INITIAL_LENGTH], [INITIAL_LENGTH, Infinity], [SIZE, Infinity], [SIZE, Infinity]]);
+                expect(tags.metadataRange.requests).to.equal(4);
+                expect(tags.metadataRange.complete).to.equal(false);
+                expect(warnings).to.deep.equal([]);
+            });
+
+            function parseUntilWhole(buffer) {
+                return buffer.byteLength === SIZE ? {metadataRange: {end: 58, complete: true}} : parseNeverClosed();
+            }
+
+            function parseNeverClosed() {
+                return {metadataRange: {end: Infinity, complete: false}};
+            }
+
+            function getReadRangeWithoutTotal(file, reads) {
+                return (start, end) => {
+                    reads.push([start, end]);
+                    return Promise.resolve({buffer: file.slice(start, end), totalSize: undefined, status: 206});
+                };
+            }
+        });
+
         [
             {name: 'a little-endian TIFF', signature: TIFF_LITTLE_ENDIAN},
             {name: 'a big-endian TIFF', signature: TIFF_BIG_ENDIAN},
