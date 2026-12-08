@@ -829,14 +829,20 @@ ExifReader skips an XMP packet that has a DOCTYPE or another markup
 declaration, since a parser such as a browser's native `DOMParser` can expand
 the entities declared in a DOCTYPE into markup the limits do not see.
 
-If you pass no `domParser` and there is no global `DOMParser`, ExifReader tries
-to load `@xmldom/xmldom` itself. It then skips XMP, with a warning, if the copy
-it finds is older than 0.9.12 or its version cannot be read. That copy can be
-the one at the top of your `node_modules` instead of ExifReader's own, for
-example when ExifReader is installed without optional dependencies, or when an
-npm override, a Yarn resolution or a pnpm override pins `@xmldom/xmldom` below
-0.9.12. Install `@xmldom/xmldom` 0.9.12 or later, or pass a parser in the
-`domParser` option.
+If you pass no `domParser` and there is no global `DOMParser`, the built file
+`dist/exif-reader.js`, which `import` and `require` of `exifreader` give in
+Node, tries to load `@xmldom/xmldom` itself. It then skips XMP, with a warning,
+if the copy it finds is older than 0.9.12 or its version cannot be read. That
+copy can be the one at the top of your `node_modules` instead of ExifReader's
+own, for example when ExifReader is installed without optional dependencies, or
+when an npm override, a Yarn resolution or a pnpm override pins
+`@xmldom/xmldom` below 0.9.12. Install `@xmldom/xmldom` 0.9.12 or later, or
+pass a parser in the `domParser` option. The ES module source
+(`src/exif-reader.js`), which `exifreader/src/exif-reader` and
+[some bundlers](#configure-a-custom-build) give, loads no parser itself unless
+webpack builds it for Node. Where there is no global `DOMParser`, such as in
+Node or a web worker, pass it a parser in the `domParser` option, or it skips
+XMP with a warning.
 
 #### Using React Native
 
