@@ -671,7 +671,12 @@ function readBoundedDecompressedStream(dataView, format, budget, maxDecompressed
     }
 }
 
-function concatChunks(chunks, total) {
+/**
+ * @param {Array<Uint8Array>} chunks
+ * @param {number} total The sum of the chunks' byte lengths.
+ * @returns {ArrayBuffer} The chunks one after the other.
+ */
+export function concatChunks(chunks, total) {
     const out = new Uint8Array(total);
     let offset = 0;
     for (let i = 0; i < chunks.length; i++) {
