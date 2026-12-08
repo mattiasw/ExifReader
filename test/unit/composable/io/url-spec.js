@@ -856,6 +856,34 @@ describe('composable io loadFromUrl', function () {
         });
     });
 
+    describe('length: "auto" on a large TIFF over a loopback server', () => {
+        const tiffBytes = Buffer.alloc(4 * 1024 * 1024);
+        tiffBytes.write('II*\x00\x08\x00\x00\x00', 'latin1');
+        let server;
+        let url;
+        let sentLengths;
+
+        before(async () => {
+            server = http.createServer((request, response) => sentLengths.push(serveBytes(tiffBytes, request, response)));
+            await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+            url = `http://127.0.0.1:${server.address().port}/large.tiff`;
+        });
+
+        after(async () => {
+            server.closeAllConnections();
+            await new Promise((resolve) => server.close(resolve));
+        });
+
+        it('should reject after one request for the first 131072 bytes', async () => {
+            sentLengths = [];
+
+            const error = await rejectionOf(loadFromUrl(reader, url, AUTO_OPTIONS));
+
+            expect(error.message).to.equal(AUTO_UNSUPPORTED_MESSAGE);
+            expect(sentLengths).to.deep.equal([131072]);
+        });
+    });
+
     describe('equivalence over a loopback server', () => {
         let server;
         let baseUrl;
@@ -909,22 +937,27 @@ describe('composable io loadFromUrl', function () {
 
 function serveFixture(request, response) {
     const fileName = decodeURIComponent(new URL(request.url, 'http://127.0.0.1/').pathname.slice(1));
-    const bytes = fs.readFileSync(path.resolve(IMAGES_PATH, fileName));
+    serveBytes(fs.readFileSync(path.resolve(IMAGES_PATH, fileName)), request, response);
+}
+
+// Answers a request for `bytes`, honouring Range, and returns the length of the body sent.
+function serveBytes(bytes, request, response) {
     const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.range || '');
     if (!range) {
         response.writeHead(200, {'content-length': bytes.length});
         response.end(bytes);
-        return;
+        return bytes.length;
     }
     const start = Number(range[1]);
     if (start >= bytes.length) {
         response.writeHead(416, {'content-range': `bytes */${bytes.length}`});
         response.end();
-        return;
+        return 0;
     }
     const end = range[2] === '' ? bytes.length : Math.min(Number(range[2]) + 1, bytes.length);
     response.writeHead(206, {'content-range': `bytes ${start}-${end - 1}/${bytes.length}`, 'content-length': end - start});
     response.end(bytes.subarray(start, end));
+    return end - start;
 }
 
 // A fetch that serves `bytes` and honours Range, unless told otherwise.

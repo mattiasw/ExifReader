@@ -27,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `;base64` in upper or mixed case, with spaces around `;base64`, or with
   other media type parameters before it. Such data URIs used to fail to decode
   or were read as a file path.
+- `length: 'auto'` now rejects a plain TIFF or a bare JPEG XL codestream from a
+  URL, a file path or a `File` after its first read of at most 128 KiB, instead
+  of reading the whole file before it rejects.
 
 ### Security
 

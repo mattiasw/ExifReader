@@ -3989,6 +3989,22 @@ describe('exif-reader', function () {
                 expect(warnings.some((w) => /did not converge/i.test(w))).to.equal(false);
             });
 
+            it('should reject a TIFF larger than the first read after 1 fetch', async () => {
+                // IFD0 at 8 with one entry, Make as 4 bytes in the value slot, then padding.
+                const full = getArrayBuffer(
+                    'II*\x00\x08\x00\x00\x00' + '\x01\x00'
+                    + '\x0f\x01\x02\x00\x04\x00\x00\x00ACM\x00' + '\x00\x00\x00\x00'
+                    + '\x00'.repeat(300 * 1024)
+                );
+                installFetchMock(full);
+
+                const error = await getRejection(ExifReader.load(URL, AUTO_OPTIONS));
+
+                expect(ExifReader.load(full, {expanded: true}).exif.Make.description).to.equal('ACM');
+                expect(error.message).to.contain('could not locate metadata');
+                expect(fetchCalls.map(({range}) => range)).to.deep.equal(['bytes=0-131071']);
+            });
+
             it('should converge in 1 fetch when metadata fits in the initial 128 KiB', async () => {
                 swapForAutoTest({end: 4000});
                 installFetchMock(200000);
