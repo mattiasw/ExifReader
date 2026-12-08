@@ -541,6 +541,9 @@ Requirements and caveats:
 - A WebP file stores Exif and XMP after the image data, so for a WebP with
   metadata `length: 'auto'` reads the whole file, in at most two requests. The
   same goes for an AVIF or HEIC file whose metadata lies after the image data.
+- A PNG file can store text, Exif and XMP chunks after the image data, and
+  only IEND, its last chunk, shows that none follow, so `length: 'auto'`
+  reads a PNG whole, usually in two requests.
 - For WebP, `length: 'auto'` looks for metadata up to the end the RIFF
   header declares, which takes at most two requests when that end is the
   end of the file. It can miss a chunk past that end, from a writer that
@@ -629,6 +632,10 @@ Notes and limitations:
   slice ends before `SOS`/`IEND` or before the end the RIFF header
   declares. The block list and `tags.exif` etc. are still complete in that
   case.
+- For a PNG whose chunk walk does not reach IEND (a cut file, or a chunk
+  whose length runs past the end of the file), `metadataRange.end` is
+  `Infinity` and `complete` is false, because metadata chunks can follow the
+  image data up to the end of the file.
 - Only the metadata segments ExifReader actively parses are present in
   `blocks`. JPEG segments ExifReader does not currently extract tags from
   (APP3-APP12, `COM` comments, JPEG-XT extensions) do not appear and are

@@ -641,6 +641,22 @@ describe('image-header-png', () => {
 
             expect(ranges.truncated).to.equal(false);
         });
+
+        it('should give the ranges a resumeEnd of Infinity when IEND was not reached', () => {
+            const ranges = [];
+
+            findBlocks(getChunk('IHDR', '\x47\x11'), ranges);
+
+            expect(ranges.resumeEnd).to.equal(Infinity);
+        });
+
+        it('should give the ranges no resumeEnd when IEND was reached', () => {
+            const ranges = [];
+
+            findBlocks(getChunk('IHDR', '\x47\x11') + getChunk('IEND', ''), ranges);
+
+            expect(ranges).to.not.have.property('resumeEnd');
+        });
     });
 
     function findBlocks(chunks, ranges) {

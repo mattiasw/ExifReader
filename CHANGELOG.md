@@ -20,6 +20,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   it needs Node 22.17 or later on Node 22, or Node 24 or later. See the README
   section on reading a URL or a file.
 
+### Changed
+
+- `metadataRange.end` is now `Infinity` for a PNG whose IEND chunk is not
+  reached (a cut file, or a chunk length past the end of the file), since
+  text, Exif and XMP chunks can follow the image data up to the end of the
+  file. It used to be the end of the last metadata chunk found.
+
 ### Fixed
 
 - `ExifReader.load` now reads a data URI with a `#fragment`, with control
@@ -30,6 +37,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `length: 'auto'` now rejects a plain TIFF or a bare JPEG XL codestream from a
   URL, a file path or a `File` after its first read of at most 128 KiB, instead
   of reading the whole file before it rejects.
+- `length: 'auto'` now usually reads a PNG from a URL, a file path or a `File`
+  in two requests instead of up to five, and no longer warns that it did not
+  converge.
 
 ### Security
 

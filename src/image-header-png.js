@@ -78,7 +78,9 @@ function isPngFile(dataView) {
  * @param {DataView} dataView The data view to find blocks in.
  * @param {Array<Object>=} ranges Optional out-array. When provided, receives
  *     one `{block, start, end}` span per recognized chunk and gets
- *     `truncated` set to true if the loop never saw an IEND chunk.
+ *     `truncated` set to true if the loop never saw an IEND chunk. Then it
+ *     also gets `resumeEnd`, `Infinity`, since metadata chunks can follow the
+ *     image data up to the end of the file.
  * @returns {Array<Object>} The blocks, in chunk order.
  */
 function findPngOffsets(dataView, ranges) {
@@ -166,6 +168,10 @@ function findPngOffsets(dataView, ranges) {
 
     if (ranges) {
         ranges.truncated = !sawIEnd;
+        if (!sawIEnd) {
+            // Text, Exif and XMP chunks may follow the image data, and only IEND, the last chunk, closes them.
+            ranges.resumeEnd = Infinity;
+        }
     }
 
     return blocks;
