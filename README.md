@@ -537,7 +537,7 @@ Requirements and caveats:
 - The return is always a `Promise` because the loop is asynchronous.
 - Not supported for plain TIFF or bare JPEG XL codestreams. They have no
   leading metadata container, so the loop has no convergence signal and
-  will reject with an error.
+  rejects with an error after its first read (at most 128 KiB, one request).
 - A WebP file stores Exif and XMP after the image data, so for a WebP with
   metadata `length: 'auto'` reads the whole file, in at most two requests. The
   same goes for an AVIF or HEIC file whose metadata lies after the image data.

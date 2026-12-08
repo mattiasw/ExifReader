@@ -3,6 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 import {HTTP_STATUS_OK, HTTP_STATUS_RANGE_NOT_SATISFIABLE} from './fetch-range.js';
+import {getDataViewFromBytes} from './utils.js';
 
 const AUTO_INITIAL_LENGTH = 128 * 1024;
 const AUTO_MAX_ITERATIONS = 4;
@@ -10,6 +11,9 @@ const AUTO_UNSUPPORTED_ERROR =
     'length: "auto" could not locate metadata in this file '
     + '(no metadata blocks found after reading the file — e.g. plain TIFF, '
     + 'bare JPEG XL codestream, or a file with no recognizable metadata).';
+const TIFF_LITTLE_ENDIAN_SIGNATURE = 0x49492a00;
+const TIFF_BIG_ENDIAN_SIGNATURE = 0x4d4d002a;
+const JXL_CODESTREAM_SIGNATURE = 0xff0a;
 
 /**
  * The `length: 'auto'` loop: reads growing ranges until the parsed
@@ -24,7 +28,8 @@ const AUTO_UNSUPPORTED_ERROR =
  * }} io `readRange(start, end, {totalSize})` reads `[start, end)`, `end` possibly `Infinity`; `parse(buffer)`
  *     resolves the tags of the bytes read so far; `concat(a, b)` joins two buffers, either possibly nullish;
  *     `sliceToEnd(buffer, end)` cuts the bytes read at `metadataRange.end`.
- * @returns {Promise<object>} The tags of the last parse. Rejects when no metadata was found in the whole file.
+ * @returns {Promise<object>} The tags of the last parse. Rejects when no metadata was found in the whole file,
+ *     or in the first read of a file that starts as a plain TIFF or a bare JPEG XL codestream.
  */
 export function adaptiveLoop({readRange, parse, concat, sliceToEnd}) {
     return runAdaptiveIteration({
@@ -89,11 +94,10 @@ export function adaptiveLoop({readRange, parse, concat, sliceToEnd}) {
             return attachAdaptiveFields(tags, state.buffer, state.fetched, state.requests);
         }
 
-        // No metadataRange yet does not mean unsupported. The `meta` box
-        // may be past the current buffer in ISO-BMFF. Only reject after
-        // a full-file read.
+        // No metadataRange yet does not mean unsupported: the ISO-BMFF `meta` box may be past the buffer.
+        // Reject only after a full-file read, or at once for a format that never gets a metadataRange.
         const reachedEnd = state.totalSize !== undefined && state.fetched >= state.totalSize;
-        if (!range && reachedEnd) {
+        if (!range && (reachedEnd || startsWithoutMetadataContainer(state.buffer))) {
             throw new Error(AUTO_UNSUPPORTED_ERROR);
         }
 
@@ -206,6 +210,23 @@ function isAnswerPastEndOfFile(state, chunk) {
         return false;
     }
     return chunk.status === HTTP_STATUS_RANGE_NOT_SATISFIABLE || bufferByteLength(chunk.buffer) === 0;
+}
+
+// A plain TIFF or a bare JPEG XL codestream, told by its first bytes. A JPEG XL container is neither.
+function startsWithoutMetadataContainer(buffer) {
+    const length = bufferByteLength(buffer);
+    if (length < 2) {
+        return false;
+    }
+    const dataView = getDataViewFromBytes(buffer);
+    if (dataView.getUint16(0) === JXL_CODESTREAM_SIGNATURE) {
+        return true;
+    }
+    if (length < 4) {
+        return false;
+    }
+    const signature = dataView.getUint32(0);
+    return signature === TIFF_LITTLE_ENDIAN_SIGNATURE || signature === TIFF_BIG_ENDIAN_SIGNATURE;
 }
 
 function pickNextNeed({range, totalSize, fetched}) {

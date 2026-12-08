@@ -10,6 +10,12 @@ const INITIAL_LENGTH = 128 * 1024;
 const UNSUPPORTED_MESSAGE = 'length: "auto" could not locate metadata in this file '
     + '(no metadata blocks found after reading the file — e.g. plain TIFF, '
     + 'bare JPEG XL codestream, or a file with no recognizable metadata).';
+const TIFF_LITTLE_ENDIAN = [0x49, 0x49, 0x2a, 0x00];
+const TIFF_BIG_ENDIAN = [0x4d, 0x4d, 0x00, 0x2a];
+const JXL_CODESTREAM = [0xff, 0x0a];
+const JXL_CONTAINER = [0x00, 0x00, 0x00, 0x0c, 0x4a, 0x58, 0x4c, 0x20, 0x0d, 0x0a, 0x87, 0x0a];
+// An 'ftyp' box of 24 bytes with the major brand 'heic'.
+const ISO_BMFF = [0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63];
 
 describe('adaptive-loop', () => {
     describe('adaptiveLoop', () => {
@@ -310,6 +316,132 @@ describe('adaptive-loop', () => {
             expect(tags.metadataRange.requests).to.equal(2);
         });
 
+        [
+            {name: 'a little-endian TIFF', signature: TIFF_LITTLE_ENDIAN},
+            {name: 'a big-endian TIFF', signature: TIFF_BIG_ENDIAN},
+            {name: 'a bare JPEG XL codestream', signature: JXL_CODESTREAM}
+        ].forEach(({name, signature}) => {
+            it(`should reject ${name} after the first read when no metadata was found`, async () => {
+                const file = createFile(INITIAL_LENGTH * 6, signature);
+
+                const error = await rejectionOf(adaptiveLoop({readRange: file.readRange, parse: () => ({}), concat, sliceToEnd}));
+
+                expect(error.message).to.equal(UNSUPPORTED_MESSAGE);
+                expect(file.reads).to.deep.equal([[0, INITIAL_LENGTH, {totalSize: undefined}]]);
+            });
+        });
+
+        it('should reject a TIFF after the first read when the file size is unknown', async () => {
+            const file = createFile(INITIAL_LENGTH * 6, TIFF_LITTLE_ENDIAN);
+            const reads = [];
+            const readRange = (start, end) => {
+                reads.push([start, end]);
+                return Promise.resolve({buffer: file.slice(start, end), totalSize: undefined, status: 206});
+            };
+
+            const error = await rejectionOf(adaptiveLoop({readRange, parse: () => ({}), concat, sliceToEnd}));
+
+            expect(error.message).to.equal(UNSUPPORTED_MESSAGE);
+            expect(reads).to.deep.equal([[0, INITIAL_LENGTH]]);
+        });
+
+        it('should look for the TIFF signature in the bytes of a view, not at the start of its backing buffer', async () => {
+            const backing = Buffer.alloc(INITIAL_LENGTH + 64);
+            const view = backing.subarray(64);
+            view.set(TIFF_LITTLE_ENDIAN);
+            const reads = [];
+            const readRange = (start, end) => {
+                reads.push([start, end]);
+                return Promise.resolve({buffer: view, totalSize: INITIAL_LENGTH * 6, status: 206});
+            };
+
+            const error = await rejectionOf(adaptiveLoop({readRange, parse: () => ({}), concat, sliceToEnd}));
+
+            expect(view.byteOffset).to.not.equal(0);
+            expect(error.message).to.equal(UNSUPPORTED_MESSAGE);
+            expect(reads).to.deep.equal([[0, INITIAL_LENGTH]]);
+        });
+
+        [
+            {name: 'an ISO BMFF file', signature: ISO_BMFF},
+            {name: 'a JPEG XL container', signature: JXL_CONTAINER},
+            {name: 'a file starting II without the rest of a TIFF header', signature: [0x49, 0x49, 0x00, 0x2a]},
+            {name: 'a file starting MM without the rest of a TIFF header', signature: [0x4d, 0x4d, 0x2a, 0x00]}
+        ].forEach(({name, signature}) => {
+            it(`should read on to the end of ${name} whose metadata is not in the first read`, async () => {
+                const file = createFile(INITIAL_LENGTH * 6, signature);
+
+                const tags = await adaptiveLoop({
+                    readRange: file.readRange,
+                    parse: (buffer) => (buffer.byteLength === file.size ? {metadataRange: {end: 5, complete: true}} : {}),
+                    concat,
+                    sliceToEnd
+                });
+
+                expect(file.reads.map((read) => read.slice(0, 2))).to.deep.equal([[0, INITIAL_LENGTH], [INITIAL_LENGTH, INITIAL_LENGTH * 6]]);
+                expect(tags.metadataRange.requests).to.equal(2);
+            });
+        });
+
+        it('should follow a metadataRange whatever the file starts with', async () => {
+            const file = createFile(INITIAL_LENGTH * 6, TIFF_LITTLE_ENDIAN);
+
+            const tags = await adaptiveLoop({
+                readRange: file.readRange,
+                parse: (buffer) => ({metadataRange: {end: INITIAL_LENGTH + 10, complete: buffer.byteLength > INITIAL_LENGTH}}),
+                concat,
+                sliceToEnd
+            });
+
+            expect(file.reads.map((read) => read.slice(0, 2))).to.deep.equal([[0, INITIAL_LENGTH], [INITIAL_LENGTH, INITIAL_LENGTH * 2]]);
+            expect(tags.metadataRange.complete).to.equal(true);
+        });
+
+        [
+            {name: '1 byte of a TIFF header', bytes: TIFF_LITTLE_ENDIAN.slice(0, 1)},
+            {name: '3 bytes of a TIFF header', bytes: TIFF_LITTLE_ENDIAN.slice(0, 3)},
+            {name: '1 byte of a JPEG XL codestream signature', bytes: JXL_CODESTREAM.slice(0, 1)}
+        ].forEach(({name, bytes}) => {
+            it(`should read on after a first read of ${name} when the file size is unknown`, async () => {
+                const reads = [];
+                const readRange = (start, end) => {
+                    reads.push([start, end]);
+                    return Promise.resolve({buffer: new Uint8Array(start === 0 ? bytes : []).buffer, totalSize: undefined, status: 206});
+                };
+
+                const error = await rejectionOf(adaptiveLoop({readRange, parse: () => ({}), concat, sliceToEnd}));
+
+                expect(error.message).to.equal(UNSUPPORTED_MESSAGE);
+                expect(reads).to.deep.equal([[0, INITIAL_LENGTH], [bytes.length, bytes.length * 2], [bytes.length, Infinity]]);
+            });
+        });
+
+        [
+            {name: 'a TIFF header', signature: TIFF_LITTLE_ENDIAN},
+            {name: 'a JPEG XL codestream signature', signature: JXL_CODESTREAM}
+        ].forEach(({name, signature}) => {
+            it(`should reject after a first read that is exactly ${name}`, async () => {
+                const reads = [];
+                const readRange = (start, end) => {
+                    reads.push([start, end]);
+                    return Promise.resolve({buffer: new Uint8Array(signature).buffer, totalSize: undefined, status: 206});
+                };
+
+                const error = await rejectionOf(adaptiveLoop({readRange, parse: () => ({}), concat, sliceToEnd}));
+
+                expect(error.message).to.equal(UNSUPPORTED_MESSAGE);
+                expect(reads).to.deep.equal([[0, INITIAL_LENGTH]]);
+            });
+        });
+
+        it('should reject when the first read gives no buffer and no size', async () => {
+            const readRange = () => Promise.resolve({buffer: null, totalSize: undefined, status: 206});
+
+            const error = await rejectionOf(adaptiveLoop({readRange, parse: () => ({}), concat, sliceToEnd}));
+
+            expect(error.message).to.equal(UNSUPPORTED_MESSAGE);
+        });
+
         it('should keep an incomplete range when the whole file has been read', async () => {
             const file = createFile(1000);
 
@@ -344,11 +476,12 @@ describe('adaptive-loop', () => {
     });
 });
 
-function createFile(size) {
+function createFile(size, signature = []) {
     const bytes = new Uint8Array(size);
     for (let i = 0; i < size; i++) {
         bytes[i] = i % 251;
     }
+    bytes.set(signature);
     const reads = [];
     return {
         size,
