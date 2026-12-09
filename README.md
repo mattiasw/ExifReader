@@ -636,6 +636,9 @@ Notes and limitations:
   whose length runs past the end of the file), `metadataRange.end` is
   `Infinity` and `complete` is false, because metadata chunks can follow the
   image data up to the end of the file.
+- `blocks` can be empty: when the data ends before the first block but the
+  format tells how far metadata can follow, `start` is 0, `complete` is false
+  and `end` says how far to read.
 - Only the metadata segments ExifReader actively parses are present in
   `blocks`. JPEG segments ExifReader does not currently extract tags from
   (APP3-APP12, `COM` comments, JPEG-XT extensions) do not appear and are

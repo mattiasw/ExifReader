@@ -358,20 +358,47 @@ describe('adaptive-loop', () => {
                 expect(warnings).to.deep.equal([]);
             });
 
-            it('should confirm the end of a file with no total size whose end never closes', async () => {
+            it('should take an empty answer to an open-ended read as the end of a file with no total size', async () => {
                 const reads = [];
                 const readRange = getReadRangeWithoutTotal(createFile(SIZE), reads);
 
                 const tags = await adaptiveLoop({readRange, parse: parseNeverClosed, concat, sliceToEnd});
 
-                expect(reads).to.deep.equal([[0, INITIAL_LENGTH], [INITIAL_LENGTH, Infinity], [SIZE, Infinity], [SIZE, Infinity]]);
-                expect(tags.metadataRange.requests).to.equal(4);
+                expect(reads).to.deep.equal([[0, INITIAL_LENGTH], [INITIAL_LENGTH, Infinity], [SIZE, Infinity]]);
+                expect(tags.metadataRange.requests).to.equal(3);
                 expect(tags.metadataRange.complete).to.equal(false);
+                expect(warnings).to.deep.equal([]);
+            });
+
+            it('should keep reading open-ended after an open-ended read and reject at the end of a file with no metadata', async () => {
+                const reads = [];
+                const readRange = getReadRangeWithoutTotal(createFile(SIZE), reads);
+
+                const error = await rejectionOf(adaptiveLoop({readRange, parse: parseOpenUntilWhole, concat, sliceToEnd}));
+
+                expect(error.message).to.equal(UNSUPPORTED_MESSAGE);
+                expect(reads).to.deep.equal([[0, INITIAL_LENGTH], [INITIAL_LENGTH, Infinity], [SIZE, Infinity]]);
+                expect(warnings).to.deep.equal([]);
+            });
+
+            it('should read open-ended once the range is gone and reject at the end of a file with no metadata', async () => {
+                const reads = [];
+                const readRange = getReadRangeWithoutTotal(createFile(SIZE), reads);
+                const parse = (buffer) => (buffer.byteLength === SIZE ? {} : {metadataRange: {end: SIZE, complete: false}});
+
+                const error = await rejectionOf(adaptiveLoop({readRange, parse, concat, sliceToEnd}));
+
+                expect(error.message).to.equal(UNSUPPORTED_MESSAGE);
+                expect(reads).to.deep.equal([[0, INITIAL_LENGTH], [INITIAL_LENGTH, SIZE], [SIZE, Infinity]]);
                 expect(warnings).to.deep.equal([]);
             });
 
             function parseUntilWhole(buffer) {
                 return buffer.byteLength === SIZE ? {metadataRange: {end: 58, complete: true}} : parseNeverClosed();
+            }
+
+            function parseOpenUntilWhole(buffer) {
+                return buffer.byteLength === SIZE ? {} : parseNeverClosed();
             }
 
             function parseNeverClosed() {

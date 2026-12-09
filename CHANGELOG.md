@@ -26,6 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reached (a cut file, or a chunk length past the end of the file), since
   text, Exif and XMP chunks can follow the image data up to the end of the
   file. It used to be the end of the last metadata chunk found.
+- `metadataRange.blocks` can now be empty. When the data ends before the first
+  block but the format tells how far metadata can follow (some cut WebP files
+  without a VP8X chunk, for example), `metadataRange` has `start` 0,
+  `complete: false` and the `end` to read up to. It used to be omitted, and
+  `length: 'auto'` rejected such data where it now resolves.
 
 ### Fixed
 
@@ -40,6 +45,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `length: 'auto'` now usually reads a PNG from a URL, a file path or a `File`
   in two requests instead of up to five, and no longer warns that it did not
   converge.
+- `length: 'auto'` now reads a WebP that has no VP8X chunk and stores Exif or
+  XMP after the image data in two requests from a server that sends no total
+  size, instead of up to five, and no longer warns that it did not converge.
 
 ### Security
 

@@ -534,6 +534,27 @@ describe('composable io loadFromUrl', function () {
             expect(tags.metadataRange.requests).to.equal(2);
             expect(tags.exif.Make.description).to.equal('Abc');
         });
+
+        it('should read a PNG without IEND in 3 requests for length: "auto" from a server that sends no total size', async () => {
+            const IEND_CHUNK_LENGTH = 12;
+            const bytes = Buffer.from(getPng(getTextChunk('Comment', 'hello'), getPaddingChunk(1024 * 1024)), 'latin1')
+                .subarray(0, -IEND_CHUNK_LENGTH);
+            const stub = createScriptedFetch((range) => {
+                const [, first, last] = /^bytes=(\d+)-(\d*)$/.exec(range);
+                const start = Number(first);
+                if (start >= bytes.length) {
+                    return new Response(null, {status: 416});
+                }
+                const end = last === '' ? bytes.length : Math.min(Number(last) + 1, bytes.length);
+                return new Response(bytes.subarray(start, end), {status: 206, headers: {'content-range': `bytes ${start}-${end - 1}/*`}});
+            });
+
+            const tags = await loadFromUrl(reader, HTTP_URL, {fetch: stub.fetch, ...AUTO_OPTIONS});
+
+            expect(stub.ranges).to.deep.equal(['bytes=0-131071', 'bytes=131072-', `bytes=${bytes.length}-`]);
+            expect(tags.metadataRange.complete).to.equal(false);
+            expect(tags.metadataRange.end).to.equal(Infinity);
+        });
     });
 
     describe('the maxBytes option', () => {

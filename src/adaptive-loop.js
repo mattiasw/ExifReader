@@ -28,8 +28,8 @@ const JXL_CODESTREAM_SIGNATURE = 0xff0a;
  * }} io `readRange(start, end, {totalSize})` reads `[start, end)`, `end` possibly `Infinity`; `parse(buffer)`
  *     resolves the tags of the bytes read so far; `concat(a, b)` joins two buffers, either possibly nullish;
  *     `sliceToEnd(buffer, end)` cuts the bytes read at `metadataRange.end`.
- * @returns {Promise<object>} The tags of the last parse. Rejects when no metadata was found in the whole file,
- *     or in the first read of a file that starts as a plain TIFF or a bare JPEG XL codestream.
+ * @returns {Promise<object>} The tags of the last parse. Rejects when the whole file gave no `metadataRange`,
+ *     or the first read of a file that starts as a plain TIFF or a bare JPEG XL codestream gave none.
  */
 export function adaptiveLoop({readRange, parse, concat, sliceToEnd}) {
     return runAdaptiveIteration({
@@ -39,6 +39,7 @@ export function adaptiveLoop({readRange, parse, concat, sliceToEnd}) {
         totalSize: undefined,
         need: AUTO_INITIAL_LENGTH,
         iter: 0,
+        hadRange: false,
     });
 
     function runAdaptiveIteration(state) {
@@ -55,6 +56,11 @@ export function adaptiveLoop({readRange, parse, concat, sliceToEnd}) {
             .then((chunk) => {
                 state.requests++;
                 if (isAnswerPastEndOfFile(state, chunk)) {
+                    if (state.need === Infinity) {
+                        // An open-ended read has no end to be past, so this answer is the end of the file.
+                        state.totalSize = state.fetched;
+                        return parseAndDecide(state);
+                    }
                     // A server may answer 416 to a range whose end, not start, is past the file.
                     return confirmEndOfFile(state).then(() => parseAndDecide(state));
                 }
@@ -101,7 +107,8 @@ export function adaptiveLoop({readRange, parse, concat, sliceToEnd}) {
             throw new Error(AUTO_UNSUPPORTED_ERROR);
         }
 
-        const nextNeed = pickNextNeed({range, totalSize: state.totalSize, fetched: state.fetched});
+        state.hadRange = state.hadRange || Boolean(range);
+        const nextNeed = pickNextNeed({range, totalSize: state.totalSize, fetched: state.fetched, hadRange: state.hadRange});
         if (nextNeed <= state.fetched) {
             if (range) {
                 return attachAdaptiveFields(tags, state.buffer, state.fetched, state.requests);
@@ -229,7 +236,7 @@ function startsWithoutMetadataContainer(buffer) {
     return signature === TIFF_LITTLE_ENDIAN_SIGNATURE || signature === TIFF_BIG_ENDIAN_SIGNATURE;
 }
 
-function pickNextNeed({range, totalSize, fetched}) {
+function pickNextNeed({range, totalSize, fetched, hadRange}) {
     if (range) {
         return Math.min(
             Math.max(range.end, fetched * 2),
@@ -241,7 +248,9 @@ function pickNextNeed({range, totalSize, fetched}) {
     if (totalSize !== undefined) {
         return totalSize;
     }
-    return fetched * 2;
+    // A range that is gone means the finder walked to its end, so read the rest: a bounded read
+    // past the end of the file would be answered 416 and need a confirming read.
+    return hadRange ? Infinity : fetched * 2;
 }
 
 /**
