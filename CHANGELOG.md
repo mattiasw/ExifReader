@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.58.0] - 2026-12-09
+
 ### Added
 
 - `exifreader/io` for the composable API, with `loadFromUrl(reader, url,
@@ -37,8 +39,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ExifReader.load` now reads a data URI with a `#fragment`, with control
   characters (U+0000 to U+001F) or spaces before or after it, with `data:` or
   `;base64` in upper or mixed case, with spaces around `;base64`, or with
-  other media type parameters before it. Such data URIs used to fail to decode
-  or were read as a file path.
+  other media type parameters before `;base64`. Such data URIs failed to
+  decode or were read as a file path.
 - `length: 'auto'` now rejects a plain TIFF or a bare JPEG XL codestream from a
   URL, a file path or a `File` after its first read of at most 128 KiB, instead
   of reading the whole file before it rejects.
@@ -2680,7 +2682,8 @@ in the browser.
 - Parse Exif tags from JPEG files using the FileReader API.
 - Text descriptions for the 0th IFD, Exif IFD, and GPS IFD tags.
 
-[Unreleased]: https://github.com/mattiasw/ExifReader/compare/v4.57.0...HEAD
+[Unreleased]: https://github.com/mattiasw/ExifReader/compare/v4.58.0...HEAD
+[4.58.0]: https://github.com/mattiasw/ExifReader/compare/v4.57.0...v4.58.0
 [4.57.0]: https://github.com/mattiasw/ExifReader/compare/v4.56.0...v4.57.0
 [4.56.0]: https://github.com/mattiasw/ExifReader/compare/v4.55.1...v4.56.0
 [4.55.1]: https://github.com/mattiasw/ExifReader/compare/v4.55.0...v4.55.1
