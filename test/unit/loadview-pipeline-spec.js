@@ -575,6 +575,48 @@ describe('loadView pipeline module', function () {
             expect(tags.metadataRange.complete).to.equal(false);
         });
 
+        it('should give a range with no blocks up to metadataResumeEnd when the finder was cut before any block', function () {
+            const tags = mergeMetadataRangeBlock({
+                metadataBlocks: [],
+                metadataTruncated: true,
+                metadataResumeEnd: 2097245,
+            });
+
+            expect(tags.metadataRange).to.deep.equal({start: 0, end: 2097245, complete: false, blocks: []});
+        });
+
+        it('should not attach metadataRange with no blocks when the finder was not truncated', function () {
+            const tags = mergeMetadataRangeBlock({
+                metadataBlocks: [],
+                metadataTruncated: false,
+                metadataResumeEnd: 2097245,
+            });
+
+            expect(tags.metadataRange).to.equal(undefined);
+        });
+
+        it('should not attach metadataRange with no blocks when the truncated finder gave no resume end', function () {
+            const tags = mergeMetadataRangeBlock({
+                metadataBlocks: [],
+                metadataTruncated: true,
+            });
+
+            expect(tags.metadataRange).to.equal(undefined);
+        });
+
+        it('should give a range for a block list whose only block ends at 0', function () {
+            const tags = mergeMetadataRangeBlock({
+                metadataBlocks: [{type: 'exif', start: 0, end: 0}],
+            });
+
+            expect(tags.metadataRange).to.deep.equal({
+                start: 0,
+                end: 0,
+                complete: true,
+                blocks: [{type: 'exif', start: 0, end: 0}],
+            });
+        });
+
         function mergeMetadataRangeBlock(fields) {
             return mergeBlock({
                 block: {slot: 'metadataRange', mode: 'metadataRange', ...fields},

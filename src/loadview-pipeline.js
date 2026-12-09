@@ -334,25 +334,22 @@ function buildMetadataRange(metadataBlocks, metadataTruncated, metadataResumeEnd
         }
     }
 
-    if (blocks.length === 0) {
-        return undefined;
-    }
-
     blocks.sort((a, b) => a.start - b.start);
 
-    const start = blocks[0].start;
-    let end = blocks[0].end;
-    for (let i = 1; i < blocks.length; i++) {
+    const first = blocks[0];
+    // With no block listed yet, the finder's resume end alone says how far to read.
+    let end = (finderTruncated && metadataResumeEnd) || 0;
+    for (let i = 0; i < blocks.length; i++) {
         if (blocks[i].end > end) {
             end = blocks[i].end;
         }
     }
-    if (finderTruncated && metadataResumeEnd > end) {
-        end = metadataResumeEnd;
+    if (!first && !end) {
+        return undefined;
     }
 
     const byteLength = dataView && typeof dataView.byteLength === 'number' ? dataView.byteLength : 0;
     const complete = !finderTruncated && end <= byteLength;
 
-    return {start, end, complete, blocks};
+    return {start: first ? first.start : 0, end, complete, blocks};
 }

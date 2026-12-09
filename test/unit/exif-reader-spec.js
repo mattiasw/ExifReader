@@ -3402,6 +3402,24 @@ describe('exif-reader', function () {
             expect(tags.metadataRange.complete).to.equal(false);
             expect(tags.metadataRange.end).to.equal(Infinity);
         });
+
+        it('should give a range with no blocks and an open end for a cut PNG in a build without png_file', () => {
+            swap(Constants, {USE_PNG_FILE: false});
+            const cutPng = getArrayBuffer(getPngWithLargeIdat({textAfterIdat: true}).slice(0, 128 * 1024));
+
+            const tags = ExifReader.load(cutPng, {expanded: true, includeOffsets: true});
+
+            expect(tags.metadataRange).to.deep.equal({start: 0, end: Infinity, complete: false, blocks: []});
+        });
+
+        it('should give a range with no blocks up to the RIFF end for a cut WebP without VP8X', () => {
+            const webp = getWebpWithoutVp8x(WEBP_IMAGE_DATA_LENGTH);
+            const cutWebp = getArrayBuffer(webp.slice(0, 128 * 1024));
+
+            const tags = ExifReader.load(cutWebp, {expanded: true, includeOffsets: true});
+
+            expect(tags.metadataRange).to.deep.equal({start: 0, end: webp.length, complete: false, blocks: []});
+        });
     });
 
     describe('Exif tag dictionaries', () => {
@@ -3630,6 +3648,22 @@ describe('exif-reader', function () {
                         expect(String(error.message || error)).to.match(/length: "auto"|metadata container/i);
                     });
             });
+
+            it('should resolve with a range with no blocks for a WebP without VP8X or metadata that ends before its RIFF end', async () => {
+                const MISSING_LENGTH = 100;
+                const webp = getWebpWithoutVp8x(1000, {withExif: false, missingLength: MISSING_LENGTH});
+
+                const tags = await ExifReader.load(getArrayBuffer(webp), AUTO_OPTIONS);
+
+                const {start, end, complete, blocks, requests} = tags.metadataRange;
+                expect({start, end, complete, blocks, requests}).to.deep.equal({
+                    start: 0,
+                    end: webp.length + MISSING_LENGTH,
+                    complete: false,
+                    blocks: [],
+                    requests: 0
+                });
+            });
         });
 
         describe('data URIs', () => {
@@ -3794,6 +3828,38 @@ describe('exif-reader', function () {
                     expect(fetchCalls).to.have.lengthOf(2);
                     expect(warnings.some((w) => /did not converge/i.test(w))).to.equal(false);
                 });
+
+                it(`should read the Exif of a WebP without VP8X that comes after the image data in 2 fetches when each 206 has ${name}`, async () => {
+                    const fullBuffer = getArrayBuffer(getWebpWithoutVp8x(WEBP_IMAGE_DATA_LENGTH));
+                    installFetchMock(fullBuffer, {contentRangeTotal});
+
+                    const tags = await ExifReader.load(URL, AUTO_OPTIONS);
+
+                    expect(tags.exif.Make.description).to.equal('Make');
+                    expect(tags.metadataRange.complete).to.equal(true);
+                    expect(tags.metadataRange.requests).to.equal(2);
+                    expect(fetchCalls.map(({range}) => range)).to.deep.equal(['bytes=0-131071', `bytes=131072-${fullBuffer.byteLength - 1}`]);
+                    expect(warnings.some((w) => /did not converge/i.test(w))).to.equal(false);
+                });
+
+                it(`should reject a WebP without VP8X or metadata with a chunk after the image data in 3 fetches when each 206 has ${name}`, async () => {
+                    const fullBuffer = getArrayBuffer(getWebpWithoutVp8x(WEBP_IMAGE_DATA_LENGTH, {withExif: false, unknownChunkLength: 100}));
+                    installFetchMock(fullBuffer, {contentRangeTotal});
+
+                    let error;
+                    try {
+                        await ExifReader.load(URL, AUTO_OPTIONS);
+                    } catch (e) {
+                        error = e;
+                    }
+
+                    expect(error).to.be.an('error');
+                    expect(error.message).to.contain('could not locate metadata');
+                    expect(fetchCalls.map(({range}) => range)).to.deep.equal(
+                        ['bytes=0-131071', `bytes=131072-${fullBuffer.byteLength - 1}`, `bytes=${fullBuffer.byteLength}-`]
+                    );
+                    expect(warnings.some((w) => /did not converge/i.test(w))).to.equal(false);
+                });
             });
 
             describe('a PNG with a large IDAT chunk', () => {
@@ -3855,6 +3921,39 @@ describe('exif-reader', function () {
                     expect(tags.metadataRange.requests).to.equal(2);
                     expect(tags.metadataRange.buffer.byteLength).to.equal(fullBuffer.byteLength);
                     expect(warnings.some((w) => /did not converge/i.test(w))).to.equal(false);
+                });
+
+                [
+                    {name: 'no Content-Range', contentRangeTotal: 'absent'},
+                    {name: 'a Content-Range with an unknown total', contentRangeTotal: 'unknown'},
+                ].forEach(({name, contentRangeTotal}) => {
+                    it(`should read a PNG without IEND in 3 fetches and leave its end open when each 206 has ${name}`, async () => {
+                        const fullBuffer = getArrayBuffer(getPngWithLargeIdat({withIend: false}));
+                        installFetchMock(fullBuffer, {contentRangeTotal});
+
+                        const tags = await ExifReader.load(URL, AUTO_OPTIONS);
+
+                        expect(tags.pngText.Comment.description).to.equal('hello');
+                        expect(tags.metadataRange.complete).to.equal(false);
+                        expect(tags.metadataRange.end).to.equal(Infinity);
+                        expect(tags.metadataRange.requests).to.equal(3);
+                        expect(fetchCalls.map(({range}) => range)).to.deep.equal(['bytes=0-131071', 'bytes=131072-', `bytes=${fullBuffer.byteLength}-`]);
+                        expect(warnings.some((w) => /did not converge/i.test(w))).to.equal(false);
+                    });
+
+                    it(`should find the text after the image data in 2 fetches in a build without png_file when each 206 has ${name}`, async () => {
+                        swap(Constants, {USE_PNG_FILE: false});
+                        const fullBuffer = getArrayBuffer(getPngWithLargeIdat({textAfterIdat: true}));
+                        installFetchMock(fullBuffer, {contentRangeTotal});
+
+                        const tags = await ExifReader.load(URL, AUTO_OPTIONS);
+
+                        expect(tags.pngText.Comment.description).to.equal('hello');
+                        expect(tags.metadataRange.complete).to.equal(true);
+                        expect(tags.metadataRange.requests).to.equal(2);
+                        expect(fetchCalls.map(({range}) => range)).to.deep.equal(['bytes=0-131071', 'bytes=131072-']);
+                        expect(warnings.some((w) => /did not converge/i.test(w))).to.equal(false);
+                    });
                 });
             });
 
@@ -6444,6 +6543,15 @@ function getWebpWithUnknownChunks(imageDataLength, unknownChunkDataLengths) {
         + unknownChunkDataLengths.map((length) => getWebpChunk('abcd', '\x00'.repeat(length))).join('')
         + getWebpChunk('EXIF', getTiff({ifd0: [ascii(TAG_MAKE, 'Make')]}));
     return 'RIFF' + getLittleEndianByteString(4 + chunks.length) + 'WEBP' + chunks;
+}
+
+// A WebP with no VP8X chunk: an image chunk of the given data length, then an EXIF chunk unless left out, then
+// an unknown chunk when unknownChunkLength is given. The RIFF header declares missingLength bytes more than the file holds.
+function getWebpWithoutVp8x(imageDataLength, {withExif = true, unknownChunkLength, missingLength = 0} = {}) {
+    const chunks = getWebpChunk('VP8 ', '\x00'.repeat(imageDataLength))
+        + (withExif ? getWebpChunk('EXIF', getTiff({ifd0: [ascii(TAG_MAKE, 'Make')]})) : '')
+        + (unknownChunkLength !== undefined ? getWebpChunk('ABCD', '\x00'.repeat(unknownChunkLength)) : '');
+    return 'RIFF' + getLittleEndianByteString(4 + chunks.length + missingLength) + 'WEBP' + chunks;
 }
 
 function getWebpChunk(id, data) {
