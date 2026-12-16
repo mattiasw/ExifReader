@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Describe EXIF GPS status `V` as an interrupted measurement.
+- The Exif `GPSStatus` value `V` is described as `Measurement interrupted`, as
+  the Exif specification says, instead of `Measurement Interoperability`.
 
 ## [4.58.0] - 2026-12-09
 
