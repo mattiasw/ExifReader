@@ -141,7 +141,7 @@ export function getGPSDestDistanceRefDescription(value) {
     } else if (ref === 'M') {
         return 'Miles';
     } else if (ref === 'N') {
-        return 'Knots';
+        return 'Nautical miles';
     }
     return 'Unknown';
 }

@@ -184,6 +184,7 @@ describe('tag-names-gps-ifd', () => {
         expect(TagNamesGpsIfd[0x0019].name).to.equal('GPSDestDistanceRef');
         expect(TagNamesGpsIfd[0x0019].description(['K'])).to.equal('Kilometers');
         expect(TagNamesGpsIfd[0x0019].description(['M'])).to.equal('Miles');
+        expect(TagNamesGpsIfd[0x0019].description(['N'])).to.equal('Nautical miles');
         expect(TagNamesGpsIfd[0x0019].description(['Z'])).to.equal('Unknown');
     });
 
