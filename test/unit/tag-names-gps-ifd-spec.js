@@ -87,7 +87,7 @@ describe('tag-names-gps-ifd', () => {
     it('should report correct name and description for GPSStatus', () => {
         expect(TagNamesGpsIfd[0x0009].name).to.equal('GPSStatus');
         expect(TagNamesGpsIfd[0x0009].description(['A'])).to.equal('Measurement in progress');
-        expect(TagNamesGpsIfd[0x0009].description(['V'])).to.equal('Measurement Interoperability');
+        expect(TagNamesGpsIfd[0x0009].description(['V'])).to.equal('Measurement interrupted');
         expect(TagNamesGpsIfd[0x0009].description(['Z'])).to.equal('Unknown');
     });
 
@@ -184,6 +184,7 @@ describe('tag-names-gps-ifd', () => {
         expect(TagNamesGpsIfd[0x0019].name).to.equal('GPSDestDistanceRef');
         expect(TagNamesGpsIfd[0x0019].description(['K'])).to.equal('Kilometers');
         expect(TagNamesGpsIfd[0x0019].description(['M'])).to.equal('Miles');
+        expect(TagNamesGpsIfd[0x0019].description(['N'])).to.equal('Nautical miles');
         expect(TagNamesGpsIfd[0x0019].description(['Z'])).to.equal('Unknown');
     });
 
