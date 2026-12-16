@@ -57,7 +57,7 @@ export function getGPSStatusDescription(value) {
     if (status === 'A') {
         return 'Measurement in progress';
     } else if (status === 'V') {
-        return 'Measurement Interoperability';
+        return 'Measurement interrupted';
     }
     return 'Unknown';
 }

@@ -87,7 +87,7 @@ describe('tag-names-gps-ifd', () => {
     it('should report correct name and description for GPSStatus', () => {
         expect(TagNamesGpsIfd[0x0009].name).to.equal('GPSStatus');
         expect(TagNamesGpsIfd[0x0009].description(['A'])).to.equal('Measurement in progress');
-        expect(TagNamesGpsIfd[0x0009].description(['V'])).to.equal('Measurement Interoperability');
+        expect(TagNamesGpsIfd[0x0009].description(['V'])).to.equal('Measurement interrupted');
         expect(TagNamesGpsIfd[0x0009].description(['Z'])).to.equal('Unknown');
     });
 
