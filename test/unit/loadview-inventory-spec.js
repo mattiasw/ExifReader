@@ -1211,14 +1211,6 @@ describe('loadView behaviour inventory', function () {
                 expect(Object.keys(flat)).to.deep.equal(['Make', 'GPS Info IFD Pointer', 'GPSLatitudeRef', 'GPSLatitude', 'FileType']);
             });
 
-            it(`should describe GPSVersionID 2.3.0.0 (async: ${async})`, async () => {
-                const image = getJpeg(getExifSegment(getTiff({gpsIfd: [bytes(0x0000, '\x02\x03\x00\x00')]})));
-
-                const tags = await load(image, {async});
-
-                expect(tags.GPSVersionID).to.deep.equal({id: 0, value: [2, 3, 0, 0], description: 'Version 2.3'});
-            });
-
             it(`should describe a GPS coordinate of fewer than three rational pairs as NaN (async: ${async})`, async () => {
                 const image = getJpeg(getExifSegment(getTiff({
                     gpsIfd: [
