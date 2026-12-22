@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The Exif `GPSVersionID` value `[2, 3, 0, 0]` is described as `Version 2.3`
+  instead of `Unknown`.
 - The Exif `GPSStatus` value `V` is described as `Measurement interrupted`, as
   the Exif specification says, instead of `Measurement Interoperability`.
 - The Exif `GPSDestDistanceRef` value `N` is described as `Nautical miles`, as
