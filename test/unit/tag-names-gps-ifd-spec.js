@@ -10,6 +10,7 @@ describe('tag-names-gps-ifd', () => {
     it('should report correct name and description for GPSVersionID', () => {
         expect(TagNamesGpsIfd[0x0000].name).to.equal('GPSVersionID');
         expect(TagNamesGpsIfd[0x0000].description([2, 2, 0, 0])).to.equal('Version 2.2');
+        expect(TagNamesGpsIfd[0x0000].description([2, 3, 0, 0])).to.equal('Version 2.3');
         expect(TagNamesGpsIfd[0x0000].description([4, 7, 1, 1])).to.equal('Unknown');
     });
 
