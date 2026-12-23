@@ -144,6 +144,12 @@ describe('tag-names-exif-ifd', () => {
         expect(TagNamesExifIfd[0x9201].description([-2584963, 1000000])).to.equal('6');
         expect(TagNamesExifIfd[0x9201].description([0, 1])).to.equal('1');
         expect(TagNamesExifIfd[0x9201].description([2000, 0])).to.equal('1/Infinity');
+        expect(TagNamesExifIfd[0x9201].description([2, 1])).to.equal('1/4');
+        expect(TagNamesExifIfd[0x9201].description([1736966, 1000000])).to.equal('0.3');
+        expect(TagNamesExifIfd[0x9201].description([321928, 1000000])).to.equal('0.8');
+        expect(TagNamesExifIfd[0x9201].description([-378512, 1000000])).to.equal('1.3');
+        expect(TagNamesExifIfd[0x9201].description([-584963, 1000000])).to.equal('1.5');
+        expect(TagNamesExifIfd[0x9201].description([-1321928, 1000000])).to.equal('2.5');
     });
 
     it('should have tag ApertureValue', () => {

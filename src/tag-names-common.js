@@ -269,8 +269,9 @@ export function getSharpnessDescription(value) {
 
 export function getShutterSpeedValueDescription(value) {
     const denominator = Math.pow(2, value[0] / value[1]);
-    if (denominator <= 1) {
-        return `${Math.round(1 / denominator)}`;
+    const seconds = 1 / denominator;
+    if (seconds > 0.25) {
+        return '' + parseFloat(seconds.toFixed(1));
     }
     return `1/${Math.round(denominator)}`;
 }

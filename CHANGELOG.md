@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the Exif specification says, instead of `Measurement Interoperability`.
 - The Exif `GPSDestDistanceRef` value `N` is described as `Nautical miles`, as
   the Exif specification says, instead of `Knots`.
+- `ShutterSpeedValue` is described with one decimal when the exposure is longer
+  than a quarter of a second, as `ExposureTime` already is. It used to be
+  rounded, so 0.8 seconds was described as `1/1` and 1.5 seconds as `2`.
 
 ## [4.58.0] - 2026-12-09
 
