@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the Exif specification says, instead of `Measurement Interoperability`.
 - The Exif `GPSDestDistanceRef` value `N` is described as `Nautical miles`, as
   the Exif specification says, instead of `Knots`.
+- Negative coordinates in the Photoshop `PathInformation` tag, which paths
+  extending above or to the left of the image have, are decoded as two's
+  complement, as the Photoshop file format specification says. For example,
+  -0.5 was returned as -127.5.
 
 ## [4.58.0] - 2026-12-09
 
