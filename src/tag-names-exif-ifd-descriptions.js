@@ -44,6 +44,8 @@ export function getFlashDescription(value) {
         return 'Strobe return light not detected';
     } else if (value === 0x07) {
         return 'Strobe return light detected';
+    } else if (value === 0x08) {
+        return 'Flash did not fire, compulsory flash firing mode';
     } else if (value === 0x09) {
         return 'Flash fired, compulsory flash mode';
     } else if (value === 0x0d) {
@@ -52,6 +54,8 @@ export function getFlashDescription(value) {
         return 'Flash fired, compulsory flash mode, return light detected';
     } else if (value === 0x10) {
         return 'Flash did not fire, compulsory flash mode';
+    } else if (value === 0x14) {
+        return 'Flash did not fire, compulsory flash mode, return light not detected';
     } else if (value === 0x18) {
         return 'Flash did not fire, auto mode';
     } else if (value === 0x19) {
@@ -62,18 +66,28 @@ export function getFlashDescription(value) {
         return 'Flash fired, auto mode, return light detected';
     } else if (value === 0x20) {
         return 'No flash function';
+    } else if (value === 0x30) {
+        return 'Flash did not fire, compulsory flash mode, no flash function';
+    } else if (value === 0x40) {
+        return 'Flash did not fire, red-eye reduction mode';
     } else if (value === 0x41) {
         return 'Flash fired, red-eye reduction mode';
     } else if (value === 0x45) {
         return 'Flash fired, red-eye reduction mode, return light not detected';
     } else if (value === 0x47) {
         return 'Flash fired, red-eye reduction mode, return light detected';
+    } else if (value === 0x48) {
+        return 'Flash did not fire, compulsory flash firing mode, red-eye reduction mode';
     } else if (value === 0x49) {
         return 'Flash fired, compulsory flash mode, red-eye reduction mode';
     } else if (value === 0x4d) {
         return 'Flash fired, compulsory flash mode, red-eye reduction mode, return light not detected';
     } else if (value === 0x4f) {
         return 'Flash fired, compulsory flash mode, red-eye reduction mode, return light detected';
+    } else if (value === 0x50) {
+        return 'Flash did not fire, compulsory flash mode, red-eye reduction mode';
+    } else if (value === 0x58) {
+        return 'Flash did not fire, auto mode, red-eye reduction mode';
     } else if (value === 0x59) {
         return 'Flash fired, auto mode, red-eye reduction mode';
     } else if (value === 0x5d) {

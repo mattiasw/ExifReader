@@ -130,7 +130,7 @@ describe('photoshop-tag-names', () => {
         const BEZIER_KNOT = '\xbc\x00\x00\x00\x01\x00\x00\x00'
             + '\x02\x80\x00\x00\x00\x80\x00\x00'
             + '\x02\x00\x00\x00\x03\x00\x00\x00';
-        const BEZIER_KNOT_PATH = [[1.0, -60.0], [0.5, 2.5], [3.0, 2.0]];
+        const BEZIER_KNOT_PATH = [[1.0, -68.0], [0.5, 2.5], [3.0, 2.0]];
         const PATH_RECORDS = [
             '\x00\x06' + '\x00'.repeat(24),
             '\x00\x08' + '\x00\x01' + '\x00'.repeat(22),
@@ -189,6 +189,28 @@ describe('photoshop-tag-names', () => {
                     }
                 ]
             });
+    });
+
+    it('should read PathInformation coordinates as signed fixed-point numbers', () => {
+        const PATH_RECORDS = [
+            '\x00\x01' + '\xff\x80\x00\x00' + '\xff\xff\xff\xff'
+                + '\xf0\x00\x00\x00' + '\x0f\xff\xff\xff'
+                + '\x00\x80\x00\x00' + '\x01\x00\x00\x00',
+            '\x00\x07' + '\xff\xc0\x00\x00' + '\xff\x00\x00\x00' + '\x01\x40\x00\x00' + '\x02\x00\x00\x00' + '\x48\x00\x00\x00' + '\x00\x00\x00\x00'
+        ];
+        const dataView = getDataView(PATH_RECORDS.join(''));
+
+        expect(JSON.parse(PhotoshopTagNames[0x07d0].description(dataView)).paths)
+            .to.deep.equal([
+                {
+                    type: PathRecordTypes.CLOSED_SUBPATH_BEZIER_LINKED,
+                    path: [[-1 / 0x1000000, -0.5], [16 - (1 / 0x1000000), -16], [1, 0.5]]
+                },
+                {
+                    type: PathRecordTypes.CLIPBOARD,
+                    path: [[-0.25, -1, 1.25, 2], 72]
+                }
+            ]);
     });
 
     it('should decode only as many PathInformation records as the budget allows', () => {

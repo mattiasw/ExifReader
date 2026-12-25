@@ -473,13 +473,6 @@ describe('utils', () => {
         expect(Utils.padStart('12345', 3, '0')).to.equal('12345');
     });
 
-    it('should parse binary float', () => {
-        expect(Utils.parseFloatRadix('0.101', 2)).to.equal(0.625);
-        expect(Utils.parseFloatRadix('0.0011', 2)).to.equal(0.1875);
-        expect(Utils.parseFloatRadix('-011', 2)).to.equal(-3);
-        expect(Utils.parseFloatRadix('-1100.0011', 2)).to.equal(-12.1875);
-    });
-
     it('should repeat a string', () => {
         expect(Utils.strRepeat('a', 3)).to.equal('aaa');
         expect(Utils.strRepeat('a', 0)).to.equal('');

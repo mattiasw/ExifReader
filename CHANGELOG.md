@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the Exif specification says, instead of `Measurement Interoperability`.
 - The Exif `GPSDestDistanceRef` value `N` is described as `Nautical miles`, as
   the Exif specification says, instead of `Knots`.
+- Negative coordinates in the Photoshop `PathInformation` tag, which paths
+  extending above or to the left of the image have, are decoded as two's
+  complement, as the Photoshop file format specification says. For example,
+  -0.5 was returned as -127.5.
+- The Exif `Flash` values `0x08`, `0x14`, `0x30`, `0x40`, `0x48`, `0x50` and
+  `0x58`, all for a flash that did not fire, are described instead of being
+  `Unknown`.
 - `ShutterSpeedValue` is described with one decimal when the exposure is longer
   than a quarter of a second, as `ExposureTime` already is. It used to be
   rounded, so 0.8 seconds was described as `1/1` and 1.5 seconds as `2`.
