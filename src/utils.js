@@ -405,11 +405,6 @@ export function padStart(string, length, character) {
     return padding + string;
 }
 
-export function parseFloatRadix(string, radix) {
-    return parseInt(string.replace('.', ''), radix)
-        / Math.pow(radix, (string.split('.')[1] || '').length);
-}
-
 export function strRepeat(string, num) {
     return new Array(num + 1).join(string);
 }

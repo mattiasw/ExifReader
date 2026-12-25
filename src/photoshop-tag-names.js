@@ -3,12 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 import Types from './types.js';
-import {
-    getPascalStringFromDataView,
-    padStart,
-    parseFloatRadix,
-    strRepeat
-} from './utils.js';
+import {getPascalStringFromDataView} from './utils.js';
 
 export const PathRecordTypes = {
     CLOSED_SUBPATH_LENGTH: 0,
@@ -129,11 +124,5 @@ function parseClipboard(dataView, offset) {
 }
 
 function getFixedPointNumber(dataView, offset, binaryPoint) {
-    const number = Types.getLongAt(dataView, offset);
-
-    const sign = (number >>> 31) === 0 ? 1 : -1;
-    const integer = (number & 0x7f000000) >>> (32 - binaryPoint);
-    const fraction = number & parseInt(strRepeat('1', 32 - binaryPoint), 2);
-
-    return sign * parseFloatRadix(integer.toString(2) + '.' + padStart(fraction.toString(2), 32 - binaryPoint, '0'), 2);
+    return Types.getSlongAt(dataView, offset) / Math.pow(2, 32 - binaryPoint);
 }
