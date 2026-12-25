@@ -196,6 +196,7 @@ describe('xmp-tag-names', () => {
         expect(XmpTagNames['exif:ExposureTime']('6/1')).to.equal('6');
         expect(XmpTagNames['exif:ExposureTime']('1/1')).to.equal('1');
         expect(XmpTagNames['exif:ExposureTime']('0/1000')).to.equal('0/1000');
+        expect(XmpTagNames['exif:ExposureTime']('24/25')).to.equal('1');
     });
 
     it('should report correct description for exif:MeteringMode', () => {
@@ -236,6 +237,8 @@ describe('xmp-tag-names', () => {
         expect(XmpTagNames['exif:ShutterSpeedValue']('-2584963/1000000')).to.equal('6');
         expect(XmpTagNames['exif:ShutterSpeedValue']('0/1')).to.equal('1');
         expect(XmpTagNames['exif:ShutterSpeedValue']('2000/0')).to.equal('1/Infinity');
+        expect(XmpTagNames['exif:ShutterSpeedValue']('321928/1000000')).to.equal('0.8');
+        expect(XmpTagNames['exif:ShutterSpeedValue']('-584963/1000000')).to.equal('1.5');
     });
 
     it('should report correct description for exif:WhiteBalance', () => {

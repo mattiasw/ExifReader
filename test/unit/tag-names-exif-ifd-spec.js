@@ -24,6 +24,15 @@ describe('tag-names-exif-ifd', () => {
         expect(TagNamesExifIfd[0x829a].description([4, 3]).substring(0, 6)).to.equal('1.3');
     });
 
+    it('should describe ExposureTime without a trailing zero decimal', () => {
+        expect(TagNamesExifIfd[0x829a].description([24, 25])).to.equal('1');
+        expect(TagNamesExifIfd[0x829a].description([749, 25])).to.equal('30');
+    });
+
+    it('should describe ExposureTime as 1/4 up to a rounding error above a quarter of a second', () => {
+        expect(TagNamesExifIfd[0x829a].description([24039, 96155])).to.equal('1/4');
+    });
+
     it('should have tag FNumber', () => {
         expect(TagNamesExifIfd[0x829d].name).to.equal('FNumber');
         expect(TagNamesExifIfd[0x829d].description([14, 5])).to.equal('f/2.8');
@@ -144,6 +153,17 @@ describe('tag-names-exif-ifd', () => {
         expect(TagNamesExifIfd[0x9201].description([-2584963, 1000000])).to.equal('6');
         expect(TagNamesExifIfd[0x9201].description([0, 1])).to.equal('1');
         expect(TagNamesExifIfd[0x9201].description([2000, 0])).to.equal('1/Infinity');
+        expect(TagNamesExifIfd[0x9201].description([2, 1])).to.equal('1/4');
+        expect(TagNamesExifIfd[0x9201].description([1736966, 1000000])).to.equal('0.3');
+        expect(TagNamesExifIfd[0x9201].description([321928, 1000000])).to.equal('0.8');
+        expect(TagNamesExifIfd[0x9201].description([-378512, 1000000])).to.equal('1.3');
+        expect(TagNamesExifIfd[0x9201].description([-584963, 1000000])).to.equal('1.5');
+        expect(TagNamesExifIfd[0x9201].description([-1321928, 1000000])).to.equal('2.5');
+    });
+
+    it('should describe ShutterSpeedValue as 1/4 up to a rounding error above a quarter of a second', () => {
+        expect(TagNamesExifIfd[0x9201].description([131071, 65536])).to.equal('1/4');
+        expect(TagNamesExifIfd[0x9201].description([199, 100])).to.equal('0.3');
     });
 
     it('should have tag ApertureValue', () => {
