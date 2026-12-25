@@ -196,6 +196,7 @@ describe('xmp-tag-names', () => {
         expect(XmpTagNames['exif:ExposureTime']('6/1')).to.equal('6');
         expect(XmpTagNames['exif:ExposureTime']('1/1')).to.equal('1');
         expect(XmpTagNames['exif:ExposureTime']('0/1000')).to.equal('0/1000');
+        expect(XmpTagNames['exif:ExposureTime']('24/25')).to.equal('1');
     });
 
     it('should report correct description for exif:MeteringMode', () => {

@@ -27,6 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of a second, as `ExposureTime` already is. It used to be rounded, so 0.8
   seconds was described as `1/1` and 1.5 seconds as `2`. Half a second is now
   `0.5` instead of `1/2`.
+- `ExposureTime`, and `exif:ExposureTime` in XMP, is described without a
+  trailing `.0`, so 0.96 seconds is `1` instead of `1.0`, the same as
+  `ShutterSpeedValue`. An exposure at most 0.00001 seconds longer than a
+  quarter of a second is described as `1/4` instead of `0.3`.
 
 ## [4.58.0] - 2026-12-09
 

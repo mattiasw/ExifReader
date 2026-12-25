@@ -122,17 +122,18 @@ export function getExposureProgramDescription(value) {
 }
 
 export function getExposureTimeDescription(value) {
-    if (value[0] / value[1] > 0.25) {
-        const decimal = value[0] / value[1];
-        if (Number.isInteger(decimal)) {
-            return '' + decimal;
-        }
-        return decimal.toFixed(1);
+    const seconds = value[0] / value[1];
+    if (seconds > LONGEST_SECONDS_DESCRIBED_AS_FRACTION) {
+        return getDecimalSecondsDescription(seconds);
     }
     if (value[0] !== 0) {
         return `1/${Math.round(value[1] / value[0])}`;
     }
     return `0/${value[1]}`;
+}
+
+function getDecimalSecondsDescription(seconds) {
+    return '' + parseFloat(seconds.toFixed(1));
 }
 
 export function getFNumberDescription(value) {
@@ -274,7 +275,7 @@ export function getShutterSpeedValueDescription(value) {
     const denominator = Math.pow(2, value[0] / value[1]);
     const seconds = 1 / denominator;
     if (seconds > LONGEST_SECONDS_DESCRIBED_AS_FRACTION) {
-        return '' + parseFloat(seconds.toFixed(1));
+        return getDecimalSecondsDescription(seconds);
     }
     return `1/${Math.round(denominator)}`;
 }

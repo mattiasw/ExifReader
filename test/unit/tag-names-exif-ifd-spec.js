@@ -24,6 +24,15 @@ describe('tag-names-exif-ifd', () => {
         expect(TagNamesExifIfd[0x829a].description([4, 3]).substring(0, 6)).to.equal('1.3');
     });
 
+    it('should describe ExposureTime without a trailing zero decimal', () => {
+        expect(TagNamesExifIfd[0x829a].description([24, 25])).to.equal('1');
+        expect(TagNamesExifIfd[0x829a].description([749, 25])).to.equal('30');
+    });
+
+    it('should describe ExposureTime as 1/4 up to a rounding error above a quarter of a second', () => {
+        expect(TagNamesExifIfd[0x829a].description([24039, 96155])).to.equal('1/4');
+    });
+
     it('should have tag FNumber', () => {
         expect(TagNamesExifIfd[0x829d].name).to.equal('FNumber');
         expect(TagNamesExifIfd[0x829d].description([14, 5])).to.equal('f/2.8');
