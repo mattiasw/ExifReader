@@ -4,6 +4,9 @@
 
 import {joinMapped} from './utils.js';
 
+// Slightly above 0.25 so that a quarter of a second stored with a small error is still described as 1/4.
+const LONGEST_SECONDS_DESCRIBED_AS_FRACTION = 0.25001;
+
 export default {
     ApertureValue: getApertureValueDescription,
     ColorSpace: getColorSpaceDescription,
@@ -270,7 +273,7 @@ export function getSharpnessDescription(value) {
 export function getShutterSpeedValueDescription(value) {
     const denominator = Math.pow(2, value[0] / value[1]);
     const seconds = 1 / denominator;
-    if (seconds > 0.25) {
+    if (seconds > LONGEST_SECONDS_DESCRIBED_AS_FRACTION) {
         return '' + parseFloat(seconds.toFixed(1));
     }
     return `1/${Math.round(denominator)}`;

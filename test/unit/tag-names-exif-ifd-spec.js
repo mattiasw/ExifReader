@@ -152,6 +152,11 @@ describe('tag-names-exif-ifd', () => {
         expect(TagNamesExifIfd[0x9201].description([-1321928, 1000000])).to.equal('2.5');
     });
 
+    it('should describe ShutterSpeedValue as 1/4 up to a rounding error above a quarter of a second', () => {
+        expect(TagNamesExifIfd[0x9201].description([131071, 65536])).to.equal('1/4');
+        expect(TagNamesExifIfd[0x9201].description([199, 100])).to.equal('0.3');
+    });
+
     it('should have tag ApertureValue', () => {
         expect(TagNamesExifIfd[0x9202].name).to.equal('ApertureValue');
         expect(TagNamesExifIfd[0x9202].description([633985, 100000])).to.equal('9.00');
