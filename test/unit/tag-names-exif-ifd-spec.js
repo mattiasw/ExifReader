@@ -353,6 +353,16 @@ describe('tag-names-exif-ifd', () => {
         expect(TagNamesExifIfd[0x9405].description([89, 2])).to.equal('44.5 °');
     });
 
+    it('should describe ambient values with denominator 0xFFFFFFFF as unknown', () => {
+        // The file decides if a rational is signed, so every tag can get both forms.
+        for (const tag of [0x9400, 0x9401, 0x9402, 0x9403, 0x9404, 0x9405]) {
+            for (const value of [[215, 0xffffffff], [215, -1], [0, 0xffffffff], [0, -1]]) {
+                const input = TagNamesExifIfd[tag].name + ' ' + JSON.stringify(value);
+                expect(TagNamesExifIfd[tag].description(value), input).to.equal('Unknown');
+            }
+        }
+    });
+
     it('should report correct name and description for FlashpixVersion', () => {
         expect(TagNamesExifIfd[0xa000].name).to.equal('FlashpixVersion');
         expect(TagNamesExifIfd[0xa000].description([0x30, 0x31, 0x30, 0x30])).to.equal('0100');

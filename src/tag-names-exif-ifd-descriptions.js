@@ -124,27 +124,35 @@ export function getMakerNoteDescription() {
 }
 
 export function getAmbientTemperatureDescription(value) {
-    return (value[0] / value[1]) + ' °C';
+    return getAmbientValueDescription(value, ' °C');
 }
 
 export function getHumidityDescription(value) {
-    return (value[0] / value[1]) + ' %';
+    return getAmbientValueDescription(value, ' %');
 }
 
 export function getPressureDescription(value) {
-    return (value[0] / value[1]) + ' hPa';
+    return getAmbientValueDescription(value, ' hPa');
 }
 
 export function getWaterDepthDescription(value) {
-    return (value[0] / value[1]) + ' m';
+    return getAmbientValueDescription(value, ' m');
 }
 
 export function getAccelerationDescription(value) {
-    return (value[0] / value[1]) + ' mGal';
+    return getAmbientValueDescription(value, ' mGal');
 }
 
 export function getCameraElevationAngleDescription(value) {
-    return (value[0] / value[1]) + ' °';
+    return getAmbientValueDescription(value, ' °');
+}
+
+function getAmbientValueDescription(value, unit) {
+    // The Exif specification reserves the denominator 0xffffffff, which is -1 in a signed rational.
+    if (value[1] === 0xffffffff || value[1] === -1) {
+        return 'Unknown';
+    }
+    return (value[0] / value[1]) + unit;
 }
 
 export function getSpatialFrequencyResponseDescription() {
