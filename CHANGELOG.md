@@ -45,6 +45,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   text are described as that text, like an `ExifVersion` stored that way,
   instead of as an empty text and `Unknown`.
 
+### Security
+
+- Fixed a denial-of-service vulnerability where a crafted PNG image could make
+  reading its metadata take excessive time
+  ([GHSA-224x-h37v-v237](https://github.com/mattiasw/ExifReader/security/advisories/GHSA-224x-h37v-v237)).
+  Reported by Chris Purcell (@chrisdpurcell).
+
 ## [4.59.0] - 2026-12-25
 
 ### Fixed

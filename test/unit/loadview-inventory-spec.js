@@ -368,6 +368,45 @@ describe('loadView behaviour inventory', function () {
                 }
             });
 
+            it(`should let the XMP chunk of a PNG suppress the ApplicationNotes of every raw profile Exif chunk, in that load only (async: ${async})`, async () => {
+                const rawProfileChunks = [{Title: 'carried'}, {Keep: 'carried'}].map((attributes) => getExifRawProfileChunk(
+                    getTiff({ifd0: [bytes(TAG_APPLICATION_NOTES, getXmpPacket(attributes))]})
+                ));
+                const withChunk = getPng(...rawProfileChunks, getPhysChunk(), getXmpChunk(getXmpPacket({Only: 'chunk'})));
+                const withoutChunk = getPng(...rawProfileChunks, getPhysChunk());
+
+                const first = await load(withChunk, {expanded: true, async});
+                const alone = await load(withoutChunk, {expanded: true, async});
+                const second = await load(withChunk, {expanded: true, async});
+
+                for (const tags of [first, second]) {
+                    expect(tags.xmp.Only.value).to.equal('chunk');
+                    expect(tags.xmp.Title).to.be.undefined;
+                    expect(tags.xmp.Keep).to.be.undefined;
+                }
+                expect(alone.xmp.Title.value).to.equal('carried');
+                expect(alone.xmp.Keep.value).to.equal('carried');
+                expect(alone.xmp.Only).to.be.undefined;
+            });
+
+            it(`should let the iCCP chunk of a PNG suppress the ICC_Profile of every raw profile Exif chunk in async mode, in that load only (async: ${async})`, async () => {
+                const rawProfileChunks = ['CAR1', 'CAR2'].map((manufacturer) => getExifRawProfileChunk(
+                    getTiff({ifd0: [undefinedBytes(TAG_ICC_PROFILE, getIccProfile(manufacturer))]})
+                ));
+                const withChunk = getPng(...rawProfileChunks, getPhysChunk(), getIccpChunk('icc', 0, deflate(getIccProfile('ICCP'))));
+                const withoutChunk = getPng(...rawProfileChunks, getPhysChunk());
+
+                const first = await load(withChunk, {expanded: true, async});
+                const alone = await load(withoutChunk, {expanded: true, async});
+                const second = await load(withChunk, {expanded: true, async});
+
+                // A sync load does not read an iCCP chunk, which is always compressed.
+                const expected = async ? 'ICCP' : 'CAR2';
+                expect(first.icc['Device Manufacturer'].value).to.equal(expected);
+                expect(alone.icc['Device Manufacturer'].value).to.equal('CAR2');
+                expect(second.icc['Device Manufacturer'].value).to.equal(expected);
+            });
+
             it(`should not let a tEXt Raw profile type iptc chunk without an iptc payload suppress the IPTC-NAA of a raw profile Exif chunk (async: ${async})`, async () => {
                 const tiff = getTiff({ifd0: [undefinedBytes(TAG_IPTC_NAA, getIptcDatasets([headline('carried')]))]});
                 const image = getPng(getExifRawProfileChunk(tiff), getTextChunk('Raw profile type iptc', getExifRawProfile(tiff)));

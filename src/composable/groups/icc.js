@@ -35,8 +35,16 @@ function readIccBlock(block, ctx) {
     return parsedTags('icc', readTags, ctx);
 }
 
-function isCarriedIccSuppressed(block, finderBlocks) {
-    return block.carried !== undefined && finderBlocks.some((finderBlock) => finderBlock.kind === 'icc' && hasIccData(finderBlock));
+// The verdict is kept on the context: the finder blocks do not change within a
+// load, and a PNG can hold thousands of raw profiles.
+function isCarriedIccSuppressed(block, finderBlocks, ctx) {
+    if (block.carried === undefined) {
+        return false;
+    }
+    if (ctx.hasFinderIcc === undefined) {
+        ctx.hasFinderIcc = finderBlocks.some((finderBlock) => finderBlock.kind === 'icc' && hasIccData(finderBlock));
+    }
+    return ctx.hasFinderIcc;
 }
 
 function hasIccData(iccBlock) {
