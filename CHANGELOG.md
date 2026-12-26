@@ -28,8 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   specification says, instead of `Unknown`.
 - The Exif tags `AmbientTemperature`, `Humidity`, `Pressure`, `WaterDepth`,
   `Acceleration` and `CameraElevationAngle` are described as `Unknown` if the
-  denominator is `0xffffffff`, as the Exif specification says. For example, an
-  unknown temperature could be described as `-215 °C`.
+  denominator is `0xffffffff` (`-1` in a signed rational), as the Exif
+  specification says. They were described as the result of the division, an
+  unknown temperature for example as `-215 °C`.
 
 ## [4.59.0] - 2026-12-25
 
