@@ -26,10 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Exif `FileSource` values 0, 1 and 2 are described as `Others`,
   `Scanner of transparent type` and `Scanner of reflex type`, as the Exif
   specification says, instead of `Unknown`.
-- JPEG images that are neither baseline nor progressive, for example extended
-  sequential images with 12 bits per sample or images with arithmetic coding,
-  get the `file` tags such as `Image Width`, and the segments after the frame
-  header are read.
+- JPEG images with extended sequential, lossless or arithmetic coding, for
+  example sequential images with 12 bits per sample, get the `file` tags such
+  as `Image Width`, and the segments after the frame header are read.
+  `length: 'auto'` no longer reads such an image whole, and no longer rejects
+  one that has no metadata before the frame header.
 
 ## [4.59.0] - 2026-12-25
 
