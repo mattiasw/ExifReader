@@ -36,6 +36,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   as `Image Width`, and the segments after the frame header are read.
   `length: 'auto'` no longer reads such an image whole, and no longer rejects
   one that has no metadata before the frame header.
+- The Exif `ComponentsConfiguration` and `GPSVersionID` tags stored as ASCII
+  text are described as that text, like an `ExifVersion` stored that way,
+  instead of as an empty text and `Unknown`.
 
 ## [4.59.0] - 2026-12-25
 
