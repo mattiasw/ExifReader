@@ -178,6 +178,8 @@ export function getLightSourceDescription(value) {
         return 'Cool white fluorescent (W 3900 – 4500K)';
     } else if (value === 15) {
         return 'White fluorescent (WW 3200 – 3700K)';
+    } else if (value === 16) {
+        return 'Warm white fluorescent (L 2600 – 3250K)';
     } else if (value === 17) {
         return 'Standard light A';
     } else if (value === 18) {

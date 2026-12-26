@@ -28,6 +28,7 @@ describe('tag-names-common', () => {
         expect(TagNamesCommon['LightSource'](13)).to.equal('Day white fluorescent (N 4600 – 5400K)');
         expect(TagNamesCommon['LightSource'](14)).to.equal('Cool white fluorescent (W 3900 – 4500K)');
         expect(TagNamesCommon['LightSource'](15)).to.equal('White fluorescent (WW 3200 – 3700K)');
+        expect(TagNamesCommon['LightSource'](16)).to.equal('Warm white fluorescent (L 2600 – 3250K)');
         expect(TagNamesCommon['LightSource'](17)).to.equal('Standard light A');
         expect(TagNamesCommon['LightSource'](18)).to.equal('Standard light B');
         expect(TagNamesCommon['LightSource'](19)).to.equal('Standard light C');

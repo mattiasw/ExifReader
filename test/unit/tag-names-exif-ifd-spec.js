@@ -430,6 +430,8 @@ describe('tag-names-exif-ifd', () => {
 
     it('should report correct name and description for FileSource', () => {
         expect(TagNamesExifIfd[0xa300].name).to.equal('FileSource');
+        expect(TagNamesExifIfd[0xa300].description(1)).to.equal('Scanner of transparent type');
+        expect(TagNamesExifIfd[0xa300].description(2)).to.equal('Scanner of reflex type');
         expect(TagNamesExifIfd[0xa300].description(3)).to.equal('DSC');
         expect(TagNamesExifIfd[0xa300].description(4711)).to.equal('Unknown');
     });

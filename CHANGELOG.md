@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The Exif `LightSource` value 16 is described as
+  `Warm white fluorescent (L 2600 – 3250K)` instead of `Unknown`. The same
+  applies to `CalibrationIlluminant1` and `CalibrationIlluminant2` in DNG
+  files, which use the same values.
+- The Exif `FileSource` values 1 and 2, for scanned images, are described as
+  `Scanner of transparent type` and `Scanner of reflex type`, as the Exif
+  specification says, instead of `Unknown`.
+
 ## [4.59.0] - 2026-12-25
 
 ### Fixed
