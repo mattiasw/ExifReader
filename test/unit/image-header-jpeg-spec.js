@@ -15,6 +15,7 @@ const COMMENT_MARKER = '\xff\xfe';
 const SOF0_MARKER = '\xff\xc0';
 const SOF2_MARKER = '\xff\xc2';
 const DHT_MARKER = '\xff\xc4';
+const DAC_MARKER = '\xff\xcc';
 const DQT_MARKER = '\xff\xdb';
 const DRI_MARKER = '\xff\xdd';
 const SOS_MARKER = '\xff\xda';
@@ -308,6 +309,25 @@ describe('image-header-jpeg', () => {
         ]);
     });
 
+    [1, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15].forEach((number) => {
+        it(`should recognize Start of Frame data of the coding process SOF${number}`, () => {
+            const marker = `\xff${String.fromCharCode(0xc0 + number)}`;
+
+            expect(findBlocks(`\xff\xd8${marker}\x00\x04\x47\x11${SOME_MARKER_CONTENT}`)).to.deep.equal([
+                {kind: 'file', dataOffset: 4},
+                {kind: 'exif', tiffHeaderOffset: 18},
+            ]);
+        });
+    });
+
+    it('should not recognize the reserved JPG marker as Start of Frame data', () => {
+        expect(findBlocks(`\xff\xd8\xff\xc8\x00\x04\x47\x11${SOME_MARKER_CONTENT}`)).to.deep.equal([]);
+    });
+
+    it('should not recognize the RST0 marker, which follows SOF15, as Start of Frame data', () => {
+        expect(findBlocks(`\xff\xd8\xff\xd0\x00\x04\x47\x11${SOME_MARKER_CONTENT}`)).to.deep.equal([]);
+    });
+
     it('should keep the last SOF0 segment over any SOF2 segment, in one file block', () => {
         const sof0Segment = `${SOF0_MARKER}\x00\x04\x47\x11`;
         const sof2Segment = `${SOF2_MARKER}\x00\x04\x47\x11`;
@@ -328,6 +348,10 @@ describe('image-header-jpeg', () => {
 
     it('should walk past the Define Huffman Table(s) marker', () => {
         expect(findBlocks(`\xff\xd8${DHT_MARKER}\x00\x04\x47\x11${SOME_MARKER_CONTENT}`)).to.deep.equal([{kind: 'exif', tiffHeaderOffset: 18}]);
+    });
+
+    it('should walk past the Define Arithmetic Coding Conditioning marker', () => {
+        expect(findBlocks(`\xff\xd8${DAC_MARKER}\x00\x04\x47\x11${SOME_MARKER_CONTENT}`)).to.deep.equal([{kind: 'exif', tiffHeaderOffset: 18}]);
     });
 
     it('should walk past the Define Quantization Table(s) marker', () => {
