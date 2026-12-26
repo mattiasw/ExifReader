@@ -68,6 +68,14 @@ describe('icc-tag-names', () => {
         expect(iccProfile[24].value(getDataView(PROFILE_DATE), 0)).to.equal('2000-07-26T05:41:53.000Z');
     });
 
+    it('should report an empty profile date if it is all zeros', () => {
+        expect(iccProfile[24].value(getDataView('\0'.repeat(12)), 0)).to.equal('');
+    });
+
+    it('should report a profile date with a zero time', () => {
+        expect(iccProfile[24].value(getDataView('\x07\xdf\x00\x02\x00\x0f' + '\0'.repeat(6)), 0)).to.equal('2015-02-15T00:00:00.000Z');
+    });
+
     it('should report profile signature position 36', () => {
         expect(iccProfile[36].name).to.equal('ICC Signature');
         expect(iccProfile[36].value(getDataView(PROFILE_SIGNATURE), 0)).to.equal('acsp');
@@ -77,6 +85,7 @@ describe('icc-tag-names', () => {
         expect(iccProfile[40].name).to.equal('Primary Platform');
         expect(iccProfile[40].value(dataViewFromString('appl'), 0)).to.equal('appl');
         expect(iccProfile[40].description('appl')).to.equal('Apple');
+        expect(iccProfile[40].description('SGI ')).to.equal('Silicon Graphics');
     });
 
     it('should report Device Manufacturer at position 48', () => {
