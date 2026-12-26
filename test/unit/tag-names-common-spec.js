@@ -59,6 +59,18 @@ describe('tag-names-common', () => {
             expect(TagNamesCommon.ComponentsConfiguration([0x31, 0x32, 0x33, 0x30])).to.equal('');
         });
 
+        it('should describe a value of strings as its text', () => {
+            expect(TagNamesCommon.ComponentsConfiguration(['YCbCr'])).to.equal('YCbCr');
+            expect(TagNamesCommon.ComponentsConfiguration(['\x01\x02\x03'])).to.equal('\x01\x02\x03');
+        });
+
+        it('should join several strings and skip a hole before them', () => {
+            const value = [];
+            value[1] = '1';
+            value[2] = '2';
+            expect(TagNamesCommon.ComponentsConfiguration(value)).to.equal('1, 2');
+        });
+
         it('should throw for a value that is not an array', () => {
             expect(() => TagNamesCommon.ComponentsConfiguration(1)).to.throw(TypeError);
             expect(() => TagNamesCommon.ComponentsConfiguration('<faulty value>')).to.throw(TypeError);

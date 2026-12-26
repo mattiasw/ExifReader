@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `White fluorescent (WW 3250 – 3800K)`. They gave the ranges of Exif 2.2. The
   same applies to `CalibrationIlluminant1` and `CalibrationIlluminant2` in DNG
   files.
+- In XMP, `exif:LightSource`, `exif:FileSource`, `exif:SensingMethod`,
+  `exif:SceneType`, `exif:GainControl` and `exif:SubjectDistanceRange` are
+  described like the Exif tags of the same names. For example, the
+  `exif:FileSource` value `3` is described as `DSC` instead of `3`. A value that
+  is not a whole number is still described by its text.
 
 ### Fixed
 
@@ -26,6 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Exif `FileSource` values 0, 1 and 2 are described as `Others`,
   `Scanner of transparent type` and `Scanner of reflex type`, as the Exif
   specification says, instead of `Unknown`.
+- The Exif `ComponentsConfiguration` and `GPSVersionID` tags stored as ASCII
+  text are described as that text, like an `ExifVersion` stored that way,
+  instead of as an empty text and `Unknown`.
 
 ## [4.59.0] - 2026-12-25
 

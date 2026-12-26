@@ -18,6 +18,22 @@ describe('tag-names-gps-ifd', () => {
         expect(TagNamesGpsIfd[0x0000].description(0)).to.equal('Unknown');
     });
 
+    it('should describe a GPSVersionID of strings as its text', () => {
+        expect(TagNamesGpsIfd[0x0000].description(['2.2.0.0'])).to.equal('2.2.0.0');
+        expect(TagNamesGpsIfd[0x0000].description(['\x02\x02'])).to.equal('\x02\x02');
+    });
+
+    it('should skip a hole before a GPSVersionID string', () => {
+        const value = [];
+        value[1] = '2.3.0.0';
+        expect(TagNamesGpsIfd[0x0000].description(value)).to.equal('2.3.0.0');
+    });
+
+    it('should describe a GPSVersionID array without strings as unknown', () => {
+        expect(TagNamesGpsIfd[0x0000].description([])).to.equal('Unknown');
+        expect(TagNamesGpsIfd[0x0000].description([[2, 1], [2, 1], [0, 1], [0, 1]])).to.equal('Unknown');
+    });
+
     it('should report correct name and description for GPSLatitudeRef', () => {
         expect(TagNamesGpsIfd[0x0001].name).to.equal('GPSLatitudeRef');
         expect(TagNamesGpsIfd[0x0001].description(['N'])).to.equal('North latitude');

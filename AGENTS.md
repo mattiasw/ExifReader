@@ -122,7 +122,7 @@ Mocha prints only the closing summary locally (`spec` on CI), configured in `.mo
 
 The tests have to pass on every platform CI runs them on, today Linux and Windows, and a contributor may develop on any of them. A test written on one platform can fail on another. What has gone wrong so far:
 
-- **Line endings.** A checkout can have CRLF line endings, as the Windows CI job has. A test that reads a file of the repository as text replaces `\r\n` by `\n` before it compares (see `readCommittedText` in `test/unit/generate-tag-modules-spec.js`).
+- **Line endings.** A checkout can have CRLF line endings, as the Windows CI job has, except in `src/`, which `.gitattributes` keeps at LF because a build copies the source text into `dist/exif-reader.js.map`. A test that reads a file of the repository as text replaces `\r\n` by `\n` before it compares (see `readCommittedText` in `test/unit/generate-tag-modules-spec.js`).
 - **Paths.** Separators and roots differ. A file name handed to a tool that resolves it, such as Babel or webpack, comes back as that platform's absolute path, on Windows with a drive letter and backslashes. Build such a name with `path.resolve`, not `path.join`, and do not compare against a path written by hand with `/`.
 - **Speed.** File operations can be far slower than on the machine a test was written on: creating files is more than 20 times slower on the Windows CI job. A test or hook that creates many files sets a timeout of its own.
 

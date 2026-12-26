@@ -1,0 +1,2 @@
+# A build copies the source text into dist/exif-reader.js.map.
+/src/** text eol=lf
