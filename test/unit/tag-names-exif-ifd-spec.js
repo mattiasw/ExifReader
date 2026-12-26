@@ -354,11 +354,12 @@ describe('tag-names-exif-ifd', () => {
     });
 
     it('should describe ambient values with denominator 0xFFFFFFFF as unknown', () => {
-        for (const tag of [0x9400, 0x9403, 0x9405]) {
-            expect(TagNamesExifIfd[tag].description([215, -1])).to.equal('Unknown');
-        }
-        for (const tag of [0x9401, 0x9402, 0x9404]) {
-            expect(TagNamesExifIfd[tag].description([215, 0xffffffff])).to.equal('Unknown');
+        // The file decides if a rational is signed, so every tag can get both forms.
+        for (const tag of [0x9400, 0x9401, 0x9402, 0x9403, 0x9404, 0x9405]) {
+            for (const value of [[215, 0xffffffff], [215, -1], [0, 0xffffffff], [0, -1]]) {
+                const input = TagNamesExifIfd[tag].name + ' ' + JSON.stringify(value);
+                expect(TagNamesExifIfd[tag].description(value), input).to.equal('Unknown');
+            }
         }
     });
 
