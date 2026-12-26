@@ -14,6 +14,7 @@ import {
     getFNumberDescription,
     getFocalLengthDescription,
     getFocalPlaneResolutionUnitDescription,
+    getLightSourceDescription,
     getMeteringModeDescription,
     getResolutionUnitDescription,
     getSaturationDescription,
@@ -24,6 +25,13 @@ import {
     getXResolutionDescription,
     getYResolutionDescription
 } from './tag-names-common.js';
+import {
+    getFileSourceDescription,
+    getGainControlDescription,
+    getSceneTypeDescription,
+    getSensingMethodDescription,
+    getSubjectDistanceRangeDescription
+} from './tag-names-exif-ifd-descriptions.js';
 
 export default {
     'tiff:Orientation'(value) {
@@ -82,17 +90,30 @@ export default {
         }
         return value;
     },
+    'exif:FileSource': (value) => integer(getFileSourceDescription, value),
+    'exif:GainControl': (value) => integer(getGainControlDescription, value),
+    'exif:LightSource': (value) => integer(getLightSourceDescription, value),
     'exif:MeteringMode': (value) => getMeteringModeDescription(parseInt(value, 10)),
     'exif:Saturation': (value) => getSaturationDescription(parseInt(value, 10)),
     'exif:SceneCaptureType': (value) => getSceneCaptureTypeDescription(parseInt(value, 10)),
+    'exif:SceneType': (value) => integer(getSceneTypeDescription, value),
+    'exif:SensingMethod': (value) => integer(getSensingMethodDescription, value),
     'exif:Sharpness': (value) => getSharpnessDescription(parseInt(value, 10)),
     'exif:ShutterSpeedValue': (value) => fraction(getShutterSpeedValueDescription, value),
+    'exif:SubjectDistanceRange': (value) => integer(getSubjectDistanceRangeDescription, value),
     'exif:WhiteBalance': (value) => getWhiteBalanceDescription(parseInt(value, 10))
 };
 
 function fraction(func, value) {
     if (isFraction(value)) {
         return func(value.split('/'));
+    }
+    return value;
+}
+
+function integer(func, value) {
+    if (/^\s*[+-]?\d+\s*$/.test(value)) {
+        return func(parseInt(value, 10));
     }
     return value;
 }

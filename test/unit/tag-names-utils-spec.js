@@ -4,7 +4,7 @@
 
 import {expect} from 'chai';
 import {getCharacterArray} from '../../src/utils.js';
-import {getStringValue, getEncodedString, getVersionString, isArrayWithoutCharacterCodes, getStringsText, getTableDescription, getGpsCoordinateDescription} from '../../src/tag-names-utils.js';
+import {getStringValue, getEncodedString, getVersionString, isArrayWithoutCharacterCodes, getStringsText, getPrintableStringsText, getTableDescription, getGpsCoordinateDescription} from '../../src/tag-names-utils.js';
 import {swapProperties} from './test-utils.js';
 
 describe('tag-names-utils', () => {
@@ -187,6 +187,34 @@ describe('tag-names-utils', () => {
         it('should give an empty string for a value without strings', () => {
             expect(getStringsText([])).to.equal('');
             expect(getStringsText([[1, 2], [3, 4]])).to.equal('');
+        });
+    });
+
+    describe('getPrintableStringsText', () => {
+        it('should join the strings with a comma when one holds a printable character', () => {
+            expect(getPrintableStringsText(['YCbCr'])).to.equal('YCbCr');
+            expect(getPrintableStringsText(['a', 'b'])).to.equal('a, b');
+            expect(getPrintableStringsText(['\x01', 'Y'])).to.equal('\x01, Y');
+        });
+
+        it('should skip a hole before the strings', () => {
+            const value = [];
+            value[1] = '2.3.0.0';
+            expect(getPrintableStringsText(value)).to.equal('2.3.0.0');
+        });
+
+        it('should give an empty string for strings of control characters', () => {
+            expect(getPrintableStringsText(['\x01\x02\x03'])).to.equal('');
+            expect(getPrintableStringsText(['\x01', '\x02'])).to.equal('');
+            expect(getPrintableStringsText(['\x7f'])).to.equal('');
+        });
+
+        it('should give an empty string for a value without strings', () => {
+            expect(getPrintableStringsText([])).to.equal('');
+            expect(getPrintableStringsText([[1, 2], [3, 4]])).to.equal('');
+            expect(getPrintableStringsText([89, 67])).to.equal('');
+            expect(getPrintableStringsText(89)).to.equal('');
+            expect(getPrintableStringsText('<faulty value>')).to.equal('');
         });
     });
 

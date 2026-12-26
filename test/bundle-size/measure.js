@@ -66,14 +66,17 @@ const IPTC_PER_TAG_PROOFS = [
     {marker: '\'Keywords\'', why: 'an unimported repeatable IPTC tag'}
 ];
 
-const LIGHT_SOURCE_TABLE = {marker: 'ISO studio tungsten', why: 'the LightSource table in tag-names-common.js, which XMP does not describe'};
+const SENSITIVITY_TYPE_TABLE = {
+    marker: 'Recommended Exposure Index',
+    why: 'the SensitivityType table in tag-names-exif-ifd-descriptions.js, which XMP does not describe'
+};
 
 const ABSENCE_CHECKS = {
     'composable-jpeg-floor': PER_TAG_PROOFS.concat([DATETIME_DESCRIPTOR], TAG_FILTER_MARKERS),
     'composable-jpeg-iptc-byline': PER_TAG_PROOFS.concat([DATETIME_DESCRIPTOR], TAG_FILTER_MARKERS, IPTC_PER_TAG_PROOFS),
     'composable-tiff-floor': PER_TAG_PROOFS.concat([DATETIME_DESCRIPTOR], TAG_FILTER_MARKERS),
     'composable-jpeg-datetime': PER_TAG_PROOFS.concat(TAG_FILTER_MARKERS),
-    'composable-jpeg-xmp': [LIGHT_SOURCE_TABLE],
+    'composable-jpeg-xmp': [SENSITIVITY_TYPE_TABLE],
     'composable-tiff-gps': [
         DATETIME_DESCRIPTOR,
         {marker: 'ExposureTime', why: 'an unimported Exif tag'},
@@ -128,7 +131,7 @@ const ALLOWED_MODULES = {
 // An absence proves nothing about a string no bundle ever holds, so each marker
 // the absence checks rely on is shown present somewhere, in the same bundler.
 const PRESENCE_CHECKS = {
-    'composable-jpeg-exif': PER_TAG_PROOFS.map(getMarker).concat([DATETIME_DESCRIPTOR.marker, 'ExposureTime', 'GPSSatellites', LIGHT_SOURCE_TABLE.marker]),
+    'composable-jpeg-exif': PER_TAG_PROOFS.map(getMarker).concat([DATETIME_DESCRIPTOR.marker, 'ExposureTime', 'GPSSatellites', SENSITIVITY_TYPE_TABLE.marker]),
     'composable-jpeg-datetime-filter': TAG_FILTER_MARKERS.map(getMarker),
     'legacy-stock': ['Photoshop 3.0', BUFFER_CODE].concat(getModuleMarkersLeftOut(), IPTC_PER_TAG_PROOFS.map(getMarker))
 };
@@ -165,11 +168,12 @@ const JPEG_WITH_IPTC =
     + '\x1c\x02\x69\x00\x01H'
     + '\xff\xda\x00\x02';
 
-// An XMP packet with a tiff and an exif tag, both described through tag-names-common.js.
+// An XMP packet with a tiff and two exif tags. FileSource is described through
+// tag-names-exif-ifd-descriptions.js, the other two through tag-names-common.js.
 const XMP_PACKET = '<x:xmpmeta xmlns:x="adobe:ns:meta/">'
     + '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
     + '<rdf:Description rdf:about="" xmlns:tiff="http://ns.adobe.com/tiff/1.0/"'
-    + ' xmlns:exif="http://ns.adobe.com/exif/1.0/" tiff:ResolutionUnit="2" exif:ColorSpace="1"/>'
+    + ' xmlns:exif="http://ns.adobe.com/exif/1.0/" tiff:ResolutionUnit="2" exif:ColorSpace="1" exif:FileSource="3"/>'
     + '</rdf:RDF></x:xmpmeta>';
 
 // Each case lists the exact set of groups and tags the bundle returns.
@@ -205,7 +209,10 @@ const CORRECTNESS_CHECKS = [
         id: 'composable-jpeg-xmp',
         data: getJpegWithXmp,
         domParser: true,
-        tags: {xmp: {_raw: XMP_PACKET, about: '', ResolutionUnit: 'inches', ColorSpace: 'sRGB'}, file: {FileType: 'JPEG'}}
+        tags: {
+            xmp: {_raw: XMP_PACKET, about: '', ResolutionUnit: 'inches', ColorSpace: 'sRGB', FileSource: 'DSC'},
+            file: {FileType: 'JPEG'}
+        }
     }
 ];
 

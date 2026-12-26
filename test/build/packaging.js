@@ -355,20 +355,24 @@ describe('packaging', function () {
         });
 
         it('rejects a non-byte input to exifreader/core when no Node types resolve', () => {
-            const emptyTypeRoot = path.join(path.dirname(consumerDir), 'empty-type-roots');
-            fs.mkdirSync(emptyTypeRoot, {recursive: true});
+            // Without a `node` entry here, TypeScript looks for the Node types in every parent folder.
+            const typeRoot = path.join(path.dirname(consumerDir), 'stub-type-roots');
+            const nodeTypesStub = path.join(typeRoot, 'node', 'index.d.ts');
+            fs.mkdirSync(path.dirname(nodeTypesStub), {recursive: true});
+            fs.writeFileSync(nodeTypesStub, '');
             const tsconfigPath = writeTsconfig(consumerDir, 'no-node-types', {
                 module: 'esnext',
                 moduleResolution: 'bundler',
                 lib: ['es2022', 'dom'],
                 skipLibCheck: true,
-                typeRoots: [emptyTypeRoot],
+                typeRoots: [typeRoot],
                 types: []
             }, [NO_NODE_TYPES_CONSUMER_FILE]);
 
             const listedFiles = runTsc(consumerDir, tsconfigPath);
 
             expect(listedFiles).to.include(toForwardSlashes(path.join(installedDir, 'src', 'composable', 'core.d.ts')));
+            expect(listedFiles).to.include(toForwardSlashes(nodeTypesStub));
             expect(listedFiles.filter((file) => file.includes('/@types/node/'))).to.deep.equal([]);
         });
     });
