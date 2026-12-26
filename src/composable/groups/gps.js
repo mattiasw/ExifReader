@@ -63,7 +63,8 @@ function getGpsGroupFromExifTags(exifTags) {
         try {
             gpsGroup.Altitude =
                 exifTags.GPSAltitude.value[0] / exifTags.GPSAltitude.value[1];
-            if (exifTags.GPSAltitudeRef.value === 1) {
+            // Exif 3.0 added the value 3 for an altitude below sea level.
+            if (exifTags.GPSAltitudeRef.value === 1 || exifTags.GPSAltitudeRef.value === 3) {
                 gpsGroup.Altitude = -gpsGroup.Altitude;
             }
         } catch (error) {

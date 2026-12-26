@@ -36,6 +36,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   as `Image Width`, and the segments after the frame header are read.
   `length: 'auto'` no longer reads such an image whole, and no longer rejects
   one that has no metadata before the frame header.
+- The `Altitude` value in the `gps` group is negative if `GPSAltitudeRef` is
+  `3`, which Exif 3.0 added for an altitude below sea level. `GPSAltitudeRef`
+  values `2` and `3` are described instead of being `Unknown`.
 
 ## [4.59.0] - 2026-12-25
 

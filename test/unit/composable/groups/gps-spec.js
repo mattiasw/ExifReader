@@ -38,6 +38,13 @@ describe('composable/groups/gps', () => {
             expect(getGpsGroup(tags)).to.deep.equal({Latitude: -59.5, Longitude: -18.5, Altitude: -25});
         });
 
+        it('should use the sign of the altitude references that Exif 3.0 added', () => {
+            const GPSAltitude = {value: [50, 2]};
+
+            expect(getGpsGroup({GPSAltitude, GPSAltitudeRef: {value: 2}})).to.deep.equal({Altitude: 25});
+            expect(getGpsGroup({GPSAltitude, GPSAltitudeRef: {value: 3}})).to.deep.equal({Altitude: -25});
+        });
+
         it('should leave out a value that does not compute and keep the others', () => {
             const tags = {
                 GPSLatitude: {value: undefined},
