@@ -31,6 +31,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   denominator is `0xffffffff` (`-1` in a signed rational), as the Exif
   specification says. They were described as the result of the division, an
   unknown temperature for example as `-215 °C`.
+- JPEG images with extended sequential, lossless or arithmetic coding, for
+  example sequential images with 12 bits per sample, get the `file` tags such
+  as `Image Width`, and the segments after the frame header are read.
+  `length: 'auto'` no longer reads such an image whole, and no longer rejects
+  one that has no metadata before the frame header.
 
 ## [4.59.0] - 2026-12-25
 
