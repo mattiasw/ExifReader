@@ -227,14 +227,14 @@ describe('tag-names-exif-ifd', () => {
         expect(TagNamesExifIfd[0x9209].description(0x09)).to.equal('Flash fired, compulsory flash mode');
         expect(TagNamesExifIfd[0x9209].description(0x0d)).to.equal('Flash fired, compulsory flash mode, return light not detected');
         expect(TagNamesExifIfd[0x9209].description(0x0f)).to.equal('Flash fired, compulsory flash mode, return light detected');
-        expect(TagNamesExifIfd[0x9209].description(0x10)).to.equal('Flash did not fire, compulsory flash mode');
-        expect(TagNamesExifIfd[0x9209].description(0x14)).to.equal('Flash did not fire, compulsory flash mode, return light not detected');
+        expect(TagNamesExifIfd[0x9209].description(0x10)).to.equal('Flash did not fire, compulsory flash suppression mode');
+        expect(TagNamesExifIfd[0x9209].description(0x14)).to.equal('Flash did not fire, compulsory flash suppression mode, return light not detected');
         expect(TagNamesExifIfd[0x9209].description(0x18)).to.equal('Flash did not fire, auto mode');
         expect(TagNamesExifIfd[0x9209].description(0x19)).to.equal('Flash fired, auto mode');
         expect(TagNamesExifIfd[0x9209].description(0x1d)).to.equal('Flash fired, auto mode, return light not detected');
         expect(TagNamesExifIfd[0x9209].description(0x1f)).to.equal('Flash fired, auto mode, return light detected');
         expect(TagNamesExifIfd[0x9209].description(0x20)).to.equal('No flash function');
-        expect(TagNamesExifIfd[0x9209].description(0x30)).to.equal('Flash did not fire, compulsory flash mode, no flash function');
+        expect(TagNamesExifIfd[0x9209].description(0x30)).to.equal('Flash did not fire, compulsory flash suppression mode, no flash function');
         expect(TagNamesExifIfd[0x9209].description(0x40)).to.equal('Flash did not fire, red-eye reduction mode');
         expect(TagNamesExifIfd[0x9209].description(0x41)).to.equal('Flash fired, red-eye reduction mode');
         expect(TagNamesExifIfd[0x9209].description(0x45)).to.equal('Flash fired, red-eye reduction mode, return light not detected');
@@ -243,12 +243,117 @@ describe('tag-names-exif-ifd', () => {
         expect(TagNamesExifIfd[0x9209].description(0x49)).to.equal('Flash fired, compulsory flash mode, red-eye reduction mode');
         expect(TagNamesExifIfd[0x9209].description(0x4d)).to.equal('Flash fired, compulsory flash mode, red-eye reduction mode, return light not detected');
         expect(TagNamesExifIfd[0x9209].description(0x4f)).to.equal('Flash fired, compulsory flash mode, red-eye reduction mode, return light detected');
-        expect(TagNamesExifIfd[0x9209].description(0x50)).to.equal('Flash did not fire, compulsory flash mode, red-eye reduction mode');
+        expect(TagNamesExifIfd[0x9209].description(0x50)).to.equal('Flash did not fire, compulsory flash suppression mode, red-eye reduction mode');
         expect(TagNamesExifIfd[0x9209].description(0x58)).to.equal('Flash did not fire, auto mode, red-eye reduction mode');
         expect(TagNamesExifIfd[0x9209].description(0x59)).to.equal('Flash fired, auto mode, red-eye reduction mode');
         expect(TagNamesExifIfd[0x9209].description(0x5d)).to.equal('Flash fired, auto mode, return light not detected, red-eye reduction mode');
         expect(TagNamesExifIfd[0x9209].description(0x5f)).to.equal('Flash fired, auto mode, return light detected, red-eye reduction mode');
         expect(TagNamesExifIfd[0x9209].description(4711)).to.equal('Unknown');
+    });
+
+    it('should describe the combinations of the Flash fields that name no mode', () => {
+        expectFlashDescriptions({
+            0x04: 'Flash did not fire, return light not detected',
+            0x06: 'Flash did not fire, return light detected',
+            0x21: 'Flash fired, no flash function',
+            0x24: 'Flash did not fire, no flash function, return light not detected',
+            0x25: 'Flash fired, no flash function, return light not detected',
+            0x26: 'Flash did not fire, no flash function, return light detected',
+            0x27: 'Flash fired, no flash function, return light detected',
+            0x44: 'Flash did not fire, red-eye reduction mode, return light not detected',
+            0x46: 'Flash did not fire, red-eye reduction mode, return light detected',
+            0x60: 'Flash did not fire, no flash function, red-eye reduction mode',
+            0x61: 'Flash fired, no flash function, red-eye reduction mode',
+            0x64: 'Flash did not fire, no flash function, red-eye reduction mode, return light not detected',
+            0x65: 'Flash fired, no flash function, red-eye reduction mode, return light not detected',
+            0x66: 'Flash did not fire, no flash function, red-eye reduction mode, return light detected',
+            0x67: 'Flash fired, no flash function, red-eye reduction mode, return light detected'
+        });
+    });
+
+    it('should describe the combinations of the Flash fields with compulsory firing', () => {
+        expectFlashDescriptions({
+            0x0c: 'Flash did not fire, compulsory flash firing mode, return light not detected',
+            0x0e: 'Flash did not fire, compulsory flash firing mode, return light detected',
+            0x28: 'Flash did not fire, compulsory flash firing mode, no flash function',
+            0x29: 'Flash fired, compulsory flash mode, no flash function',
+            0x2c: 'Flash did not fire, compulsory flash firing mode, no flash function, return light not detected',
+            0x2d: 'Flash fired, compulsory flash mode, no flash function, return light not detected',
+            0x2e: 'Flash did not fire, compulsory flash firing mode, no flash function, return light detected',
+            0x2f: 'Flash fired, compulsory flash mode, no flash function, return light detected',
+            0x4c: 'Flash did not fire, compulsory flash firing mode, red-eye reduction mode, return light not detected',
+            0x4e: 'Flash did not fire, compulsory flash firing mode, red-eye reduction mode, return light detected',
+            0x68: 'Flash did not fire, compulsory flash firing mode, no flash function, red-eye reduction mode',
+            0x69: 'Flash fired, compulsory flash mode, no flash function, red-eye reduction mode',
+            0x6c: 'Flash did not fire, compulsory flash firing mode, no flash function, red-eye reduction mode, return light not detected',
+            0x6d: 'Flash fired, compulsory flash mode, no flash function, red-eye reduction mode, return light not detected',
+            0x6e: 'Flash did not fire, compulsory flash firing mode, no flash function, red-eye reduction mode, return light detected',
+            0x6f: 'Flash fired, compulsory flash mode, no flash function, red-eye reduction mode, return light detected'
+        });
+    });
+
+    it('should describe the combinations of the Flash fields with compulsory suppression', () => {
+        expectFlashDescriptions({
+            0x11: 'Flash fired, compulsory flash suppression mode',
+            0x15: 'Flash fired, compulsory flash suppression mode, return light not detected',
+            0x16: 'Flash did not fire, compulsory flash suppression mode, return light detected',
+            0x17: 'Flash fired, compulsory flash suppression mode, return light detected',
+            0x31: 'Flash fired, compulsory flash suppression mode, no flash function',
+            0x34: 'Flash did not fire, compulsory flash suppression mode, no flash function, return light not detected',
+            0x35: 'Flash fired, compulsory flash suppression mode, no flash function, return light not detected',
+            0x36: 'Flash did not fire, compulsory flash suppression mode, no flash function, return light detected',
+            0x37: 'Flash fired, compulsory flash suppression mode, no flash function, return light detected',
+            0x51: 'Flash fired, compulsory flash suppression mode, red-eye reduction mode',
+            0x54: 'Flash did not fire, compulsory flash suppression mode, red-eye reduction mode, return light not detected',
+            0x55: 'Flash fired, compulsory flash suppression mode, red-eye reduction mode, return light not detected',
+            0x56: 'Flash did not fire, compulsory flash suppression mode, red-eye reduction mode, return light detected',
+            0x57: 'Flash fired, compulsory flash suppression mode, red-eye reduction mode, return light detected',
+            0x70: 'Flash did not fire, compulsory flash suppression mode, no flash function, red-eye reduction mode',
+            0x71: 'Flash fired, compulsory flash suppression mode, no flash function, red-eye reduction mode',
+            0x74: 'Flash did not fire, compulsory flash suppression mode, no flash function, red-eye reduction mode, return light not detected',
+            0x75: 'Flash fired, compulsory flash suppression mode, no flash function, red-eye reduction mode, return light not detected',
+            0x76: 'Flash did not fire, compulsory flash suppression mode, no flash function, red-eye reduction mode, return light detected',
+            0x77: 'Flash fired, compulsory flash suppression mode, no flash function, red-eye reduction mode, return light detected'
+        });
+    });
+
+    it('should describe the combinations of the Flash fields with auto mode', () => {
+        expectFlashDescriptions({
+            0x1c: 'Flash did not fire, auto mode, return light not detected',
+            0x1e: 'Flash did not fire, auto mode, return light detected',
+            0x38: 'Flash did not fire, auto mode, no flash function',
+            0x39: 'Flash fired, auto mode, no flash function',
+            0x3c: 'Flash did not fire, auto mode, no flash function, return light not detected',
+            0x3d: 'Flash fired, auto mode, no flash function, return light not detected',
+            0x3e: 'Flash did not fire, auto mode, no flash function, return light detected',
+            0x3f: 'Flash fired, auto mode, no flash function, return light detected',
+            0x5c: 'Flash did not fire, auto mode, return light not detected, red-eye reduction mode',
+            0x5e: 'Flash did not fire, auto mode, return light detected, red-eye reduction mode',
+            0x78: 'Flash did not fire, auto mode, no flash function, red-eye reduction mode',
+            0x79: 'Flash fired, auto mode, no flash function, red-eye reduction mode',
+            0x7c: 'Flash did not fire, auto mode, no flash function, return light not detected, red-eye reduction mode',
+            0x7d: 'Flash fired, auto mode, no flash function, return light not detected, red-eye reduction mode',
+            0x7e: 'Flash did not fire, auto mode, no flash function, return light detected, red-eye reduction mode',
+            0x7f: 'Flash fired, auto mode, no flash function, return light detected, red-eye reduction mode'
+        });
+    });
+
+    it('should describe a Flash value with the reserved return light status as unknown', () => {
+        const reservedValues = [
+            0x02, 0x03, 0x0a, 0x0b, 0x12, 0x13, 0x1a, 0x1b,
+            0x22, 0x23, 0x2a, 0x2b, 0x32, 0x33, 0x3a, 0x3b,
+            0x42, 0x43, 0x4a, 0x4b, 0x52, 0x53, 0x5a, 0x5b,
+            0x62, 0x63, 0x6a, 0x6b, 0x72, 0x73, 0x7a, 0x7b
+        ];
+        for (const value of reservedValues) {
+            expect(TagNamesExifIfd[0x9209].description(value), `0x${value.toString(16)}`).to.equal('Unknown');
+        }
+    });
+
+    it('should describe a Flash value that is not a whole number from 0 to 127 as unknown', () => {
+        for (const value of [0x80, 0x89, 0x10009, -1, 9.5, NaN, [9], [9, 9], '9', '<faulty value>', undefined]) {
+            expect(TagNamesExifIfd[0x9209].description(value), JSON.stringify(value)).to.equal('Unknown');
+        }
     });
 
     it('should have tag FocalLength', () => {
@@ -674,4 +779,10 @@ describe('tag-names-exif-ifd', () => {
     it('should have tag MoireFilter', () => {
         expect(TagNamesExifIfd[0xfe58]).to.equal('MoireFilter');
     });
+
+    function expectFlashDescriptions(descriptions) {
+        for (const value of Object.keys(descriptions)) {
+            expect(TagNamesExifIfd[0x9209].description(Number(value)), `0x${Number(value).toString(16)}`).to.equal(descriptions[value]);
+        }
+    }
 });

@@ -1885,7 +1885,7 @@ describe('composable/core', () => {
                 Title: {value: 'xmp', attributes: {}, description: 'xmp'},
             };
             const THUMBNAIL_TAGS = {
-                Compression: {id: 0x0103, value: 6, description: '6'},
+                Compression: {id: 0x0103, value: 6, description: 'JPEG compression (thumbnails only)'},
                 JPEGInterchangeFormat: {id: 0x0201, value: 506, description: '506'},
                 JPEGInterchangeFormatLength: {id: 0x0202, value: 9, description: '9'},
                 type: 'image/jpeg',

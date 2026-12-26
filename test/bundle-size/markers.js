@@ -48,6 +48,7 @@ const MODULE_MARKERS = {
     'jfif-tags.js': 'JFIF Version',
     'png-file-tags.js': 'Grayscale with Alpha',
     'tag-names-0th-ifd.js': 'ProcessingSoftware',
+    // XMP reuses some descriptions of this module, but not this one.
     'tag-names-0th-ifd-descriptions.js': 'Reduced-resolution image',
     'tag-names-exif-ifd.js': 'SpectralSensitivity',
     // XMP reuses some descriptions of this module, but not this one.
@@ -55,7 +56,9 @@ const MODULE_MARKERS = {
     // Quoted, since getGPSVersionIDDescription in the descriptions module also holds the bare name.
     'tag-names-gps-ifd.js': '\'GPSVersionID\'',
     'tag-names-gps-ifd-descriptions.js': 'Version 2.2',
-    'tag-names-interoperability-ifd.js': 'InteroperabilityIndex',
+    // Quoted, since getInteroperabilityIndexDescription in the descriptions module also holds the bare name.
+    'tag-names-interoperability-ifd.js': '\'InteroperabilityIndex\'',
+    'tag-names-interoperability-ifd-descriptions.js': 'DCF thumbnail file',
     'tag-names-utils.js:getEncodedString': '[JIS encoded text]',
     'image-header-jpeg.js:warnAboutMultipleExifSegments': 'Will pick the best candidate segment.',
     'image-header-jpeg.js:APP13_IPTC_IDENTIFIER': 'Photoshop 3.0',
@@ -131,6 +134,7 @@ const MODULE_PROBES = {
         {label: 'tag-names-0th-ifd-descriptions.js', when: whenIncludedInFull('exif')},
         {label: 'tag-names-exif-ifd-descriptions.js', when: whenIncludedInFull('exif')},
         {label: 'tag-names-gps-ifd-descriptions.js', when: whenIncludedInFull('exif')},
+        {label: 'tag-names-interoperability-ifd-descriptions.js', when: whenIncludedInFull('exif')},
         // Only reached from descriptions in the dictionaries above.
         {label: 'tag-names-utils.js:getEncodedString', when: whenIncludedInFull('exif')}
     ],

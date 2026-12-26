@@ -4,7 +4,7 @@
 
 import {expect} from 'chai';
 import {getCharacterArray} from '../../src/utils.js';
-import {getStringValue, getEncodedString, getVersionString, isArrayWithoutCharacterCodes, getStringsText, getPrintableStringsText, getTableDescription, getGpsCoordinateDescription} from '../../src/tag-names-utils.js';
+import {getStringValue, getEncodedString, getVersionString, isArrayWithoutCharacterCodes, getStringsText, getPrintableStringsText, getTableDescription, findTableDescription, getGpsCoordinateDescription} from '../../src/tag-names-utils.js';
 import {swapProperties} from './test-utils.js';
 
 describe('tag-names-utils', () => {
@@ -247,6 +247,27 @@ describe('tag-names-utils', () => {
         it('should describe a falsy own key', () => {
             expect(getTableDescription({0: 'Zero'}, 0)).to.equal('Zero');
             expect(getTableDescription({0: 'Zero'}, -0)).to.equal('Zero');
+        });
+    });
+
+    describe('findTableDescription', () => {
+        const table = {1: 'One', '2,1': 'Two and one', C: 'Confidential'};
+
+        it('should find the description of an own key', () => {
+            expect(findTableDescription(table, 1)).to.equal('One');
+            expect(findTableDescription(table, ['C'])).to.equal('Confidential');
+            expect(findTableDescription(table, [2, 1])).to.equal('Two and one');
+        });
+
+        it('should give undefined for a value that is not a key', () => {
+            expect(findTableDescription(table, 3)).to.equal(undefined);
+            expect(findTableDescription(table, [1, 2])).to.equal(undefined);
+        });
+
+        it('should give undefined for a value named after an Object.prototype member', () => {
+            for (const value of ['constructor', ['constructor'], '__proto__', ['__proto__']]) {
+                expect(findTableDescription(table, value), String(value)).to.equal(undefined);
+            }
         });
     });
 

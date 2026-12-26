@@ -3,9 +3,13 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 import {getVersionString} from './tag-names-utils.js';
+import {getInteroperabilityIndexDescription} from './tag-names-interoperability-ifd-descriptions.js';
 
 export default {
-    0x0001: 'InteroperabilityIndex',
+    0x0001: {
+        name: 'InteroperabilityIndex',
+        description: getInteroperabilityIndexDescription
+    },
     0x0002: {
         name: 'InteroperabilityVersion',
         description: getVersionString

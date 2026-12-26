@@ -249,7 +249,48 @@ describe('xmp-tag-names', () => {
         expect(XmpTagNames['exif:LightSource']('4711')).to.equal('Unknown');
     });
 
+    it('should report correct description for tiff:Compression', () => {
+        expect(XmpTagNames['tiff:Compression']('1')).to.equal('Uncompressed');
+        expect(XmpTagNames['tiff:Compression']('6')).to.equal('JPEG compression (thumbnails only)');
+        expect(XmpTagNames['tiff:Compression'](' 6 ')).to.equal('JPEG compression (thumbnails only)');
+    });
+
+    it('should report correct description for tiff:PhotometricInterpretation', () => {
+        expect(XmpTagNames['tiff:PhotometricInterpretation']('2')).to.equal('RGB');
+        expect(XmpTagNames['tiff:PhotometricInterpretation']('6')).to.equal('YCbCr');
+    });
+
+    it('should report correct description for tiff:PlanarConfiguration', () => {
+        expect(XmpTagNames['tiff:PlanarConfiguration']('1')).to.equal('Chunky format');
+        expect(XmpTagNames['tiff:PlanarConfiguration']('2')).to.equal('Planar format');
+    });
+
+    for (const name of ['tiff:Compression', 'tiff:PhotometricInterpretation', 'tiff:PlanarConfiguration']) {
+        it(`should keep a number of ${name} that the specification does not define`, () => {
+            expect(XmpTagNames[name]('0')).to.equal('0');
+            expect(XmpTagNames[name]('5')).to.equal('5');
+            expect(XmpTagNames[name](' 5 ')).to.equal(' 5 ');
+            expect(XmpTagNames[name]('34892')).to.equal('34892');
+        });
+    }
+
+    it('should report correct description for tiff:YCbCrSubSampling', () => {
+        expect(XmpTagNames['tiff:YCbCrSubSampling']([], '2, 1')).to.equal('YCbCr4:2:2');
+        expect(XmpTagNames['tiff:YCbCrSubSampling']([], '2, 2')).to.equal('YCbCr4:2:0');
+        expect(XmpTagNames['tiff:YCbCrSubSampling']('2, 1')).to.equal('YCbCr4:2:2');
+    });
+
+    it('should keep a value of tiff:YCbCrSubSampling that is not a defined pair', () => {
+        for (const text of ['1, 1', '2', '2, 1, 1', '12, 1', '2, 10', '2,1', 'YCbCr4:2:0', '']) {
+            expect(XmpTagNames['tiff:YCbCrSubSampling']([], text), text).to.equal(text);
+            expect(XmpTagNames['tiff:YCbCrSubSampling'](text), text).to.equal(text);
+        }
+    });
+
     for (const name of [
+        'tiff:Compression',
+        'tiff:PhotometricInterpretation',
+        'tiff:PlanarConfiguration',
         'tiff:ResolutionUnit',
         'exif:ColorSpace',
         'exif:Contrast',

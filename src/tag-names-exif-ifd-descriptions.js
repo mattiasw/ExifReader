@@ -36,66 +36,35 @@ export function getSubjectDistanceDescription(value) {
 }
 
 export function getFlashDescription(value) {
-    if (value === 0x00) {
-        return 'Flash did not fire';
-    } else if (value === 0x01) {
-        return 'Flash fired';
-    } else if (value === 0x05) {
-        return 'Strobe return light not detected';
-    } else if (value === 0x07) {
-        return 'Strobe return light detected';
-    } else if (value === 0x08) {
-        return 'Flash did not fire, compulsory flash firing mode';
-    } else if (value === 0x09) {
-        return 'Flash fired, compulsory flash mode';
-    } else if (value === 0x0d) {
-        return 'Flash fired, compulsory flash mode, return light not detected';
-    } else if (value === 0x0f) {
-        return 'Flash fired, compulsory flash mode, return light detected';
-    } else if (value === 0x10) {
-        return 'Flash did not fire, compulsory flash mode';
-    } else if (value === 0x14) {
-        return 'Flash did not fire, compulsory flash mode, return light not detected';
-    } else if (value === 0x18) {
-        return 'Flash did not fire, auto mode';
-    } else if (value === 0x19) {
-        return 'Flash fired, auto mode';
-    } else if (value === 0x1d) {
-        return 'Flash fired, auto mode, return light not detected';
-    } else if (value === 0x1f) {
-        return 'Flash fired, auto mode, return light detected';
-    } else if (value === 0x20) {
-        return 'No flash function';
-    } else if (value === 0x30) {
-        return 'Flash did not fire, compulsory flash mode, no flash function';
-    } else if (value === 0x40) {
-        return 'Flash did not fire, red-eye reduction mode';
-    } else if (value === 0x41) {
-        return 'Flash fired, red-eye reduction mode';
-    } else if (value === 0x45) {
-        return 'Flash fired, red-eye reduction mode, return light not detected';
-    } else if (value === 0x47) {
-        return 'Flash fired, red-eye reduction mode, return light detected';
-    } else if (value === 0x48) {
-        return 'Flash did not fire, compulsory flash firing mode, red-eye reduction mode';
-    } else if (value === 0x49) {
-        return 'Flash fired, compulsory flash mode, red-eye reduction mode';
-    } else if (value === 0x4d) {
-        return 'Flash fired, compulsory flash mode, red-eye reduction mode, return light not detected';
-    } else if (value === 0x4f) {
-        return 'Flash fired, compulsory flash mode, red-eye reduction mode, return light detected';
-    } else if (value === 0x50) {
-        return 'Flash did not fire, compulsory flash mode, red-eye reduction mode';
-    } else if (value === 0x58) {
-        return 'Flash did not fire, auto mode, red-eye reduction mode';
-    } else if (value === 0x59) {
-        return 'Flash fired, auto mode, red-eye reduction mode';
-    } else if (value === 0x5d) {
-        return 'Flash fired, auto mode, return light not detected, red-eye reduction mode';
-    } else if (value === 0x5f) {
-        return 'Flash fired, auto mode, return light detected, red-eye reduction mode';
+    const returnLight = value & 0x06;
+    // Bitwise operators convert their operand, so [9] and '9' are rejected here.
+    if ((value & 0x7f) !== value || returnLight === 0x02) {
+        return 'Unknown';
     }
-    return 'Unknown';
+    if (value === 0x05) {
+        return 'Strobe return light not detected';
+    }
+    if (value === 0x07) {
+        return 'Strobe return light detected';
+    }
+    if (value === 0x20) {
+        return 'No flash function';
+    }
+
+    const fired = value & 0x01;
+    const mode = value & 0x18;
+    const modeText = {
+        0x08: fired ? 'compulsory flash mode' : 'compulsory flash firing mode',
+        0x10: 'compulsory flash suppression mode',
+        0x18: 'auto mode'
+    }[mode];
+    const returnLightText = {0x04: 'return light not detected', 0x06: 'return light detected'}[returnLight];
+    const redEyeText = value & 0x40 && 'red-eye reduction mode';
+
+    return [fired ? 'Flash fired' : 'Flash did not fire', modeText, value & 0x20 && 'no flash function']
+        .concat(mode === 0x18 ? [returnLightText, redEyeText] : [redEyeText, returnLightText])
+        .filter(Boolean)
+        .join(', ');
 }
 
 export function getSecurityClassificationDescription(value) {
