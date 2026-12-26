@@ -53,6 +53,13 @@ Make changes on a topic branch, not on `main`.
 
 Do not push a branch or commits, and do not open a pull request, unless asked to in the current conversation. Preparing a branch for one is fine. Nothing here should reach the remote without the person you are working with knowing about it.
 
+### A pull request from outside the project
+
+These hold whether a person or an agent wrote the change:
+
+- **Take every fact from the specification.** A tag id, name, type, value or description text comes from the specification of the format. Name the document, its edition and the section in the pull request. Do not take a fact or a text from the source code of another metadata library or tool, and do not copy the wording another tool uses. What another tool prints for a file is welcome as support, never as the source. For a format without a published specification, such as a maker note, say where each fact comes from.
+- **Have one pull request open at a time.** Open the next one when the first is merged or closed.
+- **Keep related changes in one pull request.** The other values of the same tag, the other tags that share the description, the XMP property of the same name and the matching group under `src/composable/groups/` belong with the change, not in a pull request each.
 ## Coding Style
 
 Enforced by ESLint (`eslint.config.mjs`). Key rules:
