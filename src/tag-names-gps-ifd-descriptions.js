@@ -2,7 +2,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+import {getPrintableStringsText} from './tag-names-utils.js';
+
 export function getGPSVersionIDDescription(value) {
+    const text = getPrintableStringsText(value);
+    if (text) {
+        return text;
+    }
     if (value[0] === 2 && value[1] === 2 && value[2] === 0 && value[3] === 0) {
         return 'Version 2.2';
     }
