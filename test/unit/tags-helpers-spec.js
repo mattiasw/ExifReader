@@ -766,6 +766,57 @@ describe('tags-helpers', () => {
         });
     });
 
+    it('should describe a RATIONAL tag whose description function throws by its value and not its quotient', () => {
+        restoreTagNames = swapProperties(TagNames, {
+            '0th': {
+                0x4711: {
+                    name: 'MyRationalTag',
+                    description() {
+                        throw new Error();
+                    }
+                }
+            }
+        });
+        // Field count + offsetted RATIONAL field + offset to next IFD + value 9/2 at offset 0x12.
+        const dataView = getDataView('\x00\x01' + '\x47\x11\x00\x05\x00\x00\x00\x01\x00\x00\x00\x12' + '\x00\x00\x00\x00' + '\x00\x00\x00\x09\x00\x00\x00\x02');
+        const tags = readIfd(dataView, '0th', 0, 0, ByteOrder.BIG_ENDIAN);
+        expect(tags['MyRationalTag'].description).to.equal('9, 2');
+    });
+
+    describe('a tag with a description function that returns undefined', () => {
+        function readDescriptions(tagType, tagCount, valueBytes) {
+            const dataView = getDataView(
+                '\x00\x01' // Number of fields.
+                + '\x47\x11'
+                + getByteStringFromNumber(tagType, 2)
+                + getByteStringFromNumber(tagCount, 4)
+                + (valueBytes.length > 4 ? '\x00\x00\x00\x12' : valueBytes.padEnd(4, '\x00'))
+                + '\x00\x00\x00\x00' // Offset to next IFD.
+                + (valueBytes.length > 4 ? valueBytes : '')
+            );
+            restoreTagNames = swapProperties(TagNames, {
+                '0th': {0x4711: {name: 'MyTag', description: () => undefined}},
+                '1st': {0x4711: 'MyTag'}
+            });
+            return ['0th', '1st'].map((ifdType) => readIfd(dataView, ifdType, 0, 0, ByteOrder.BIG_ENDIAN).MyTag.description);
+        }
+
+        const cases = [
+            {name: 'a SHORT', type: 3, count: 1, bytes: '\x00\x42', description: '66'},
+            {name: 'several SHORTs', type: 3, count: 2, bytes: '\x00\x42\x00\x43', description: '66, 67'},
+            {name: 'an ASCII text', type: 2, count: 4, bytes: 'R99\x00', description: 'R99'},
+            {name: 'a RATIONAL', type: 5, count: 1, bytes: '\x00\x00\x00\x09\x00\x00\x00\x02', description: '4.5'},
+            {name: 'a RATIONAL with a zero denominator', type: 5, count: 1, bytes: '\x00\x00\x00\x09\x00\x00\x00\x00', description: 'n/d'},
+            {name: 'an SRATIONAL', type: 10, count: 1, bytes: '\xff\xff\xff\xf7\x00\x00\x00\x02', description: '-4.5'},
+            {name: 'a value past the data', type: 3, count: 1000, bytes: '\x00\x00\x00\x00\x00', description: '<faulty value>'}
+        ];
+        for (const {name, type, count, bytes, description} of cases) {
+            it(`should describe ${name} like a tag the dictionary lists by name only`, () => {
+                expect(readDescriptions(type, count, bytes)).to.deep.equal([description, description]);
+            });
+        }
+    });
+
     it('should describe an encoded-string tag with a faulty offset as the faulty value', () => {
         const dataView = getDataView(
             '\x00\x01' // Number of fields.

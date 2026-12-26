@@ -26,6 +26,12 @@ import {
     getYResolutionDescription
 } from './tag-names-common.js';
 import {
+    getCompressionDescription,
+    getPhotometricInterpretationDescription,
+    getPlanarConfigurationDescription,
+    getYCbCrSubSamplingDescription
+} from './tag-names-0th-ifd-descriptions.js';
+import {
     getFileSourceDescription,
     getGainControlDescription,
     getSceneTypeDescription,
@@ -61,6 +67,15 @@ export default {
         }
         return value;
     },
+    'tiff:Compression': (value) => integer(getCompressionDescription, value) || value,
+    'tiff:PhotometricInterpretation': (value) => integer(getPhotometricInterpretationDescription, value) || value,
+    'tiff:PlanarConfiguration': (value) => integer(getPlanarConfigurationDescription, value) || value,
+    'tiff:YCbCrSubSampling'(value, description = value) {
+        if (/^\d+, \d+$/.test(description)) {
+            return getYCbCrSubSamplingDescription(description.split(', ')) || description;
+        }
+        return description;
+    },
     'tiff:ResolutionUnit': (value) => integer(getResolutionUnitDescription, value),
     'tiff:XResolution': (value) => fraction(getXResolutionDescription, value),
     'tiff:YResolution': (value) => fraction(getYResolutionDescription, value),
@@ -78,7 +93,7 @@ export default {
         }
         return integer(getColorSpaceDescription, value);
     },
-    'exif:ComponentsConfiguration'(value, description) {
+    'exif:ComponentsConfiguration'(value, description = value) {
         if (/^\d, \d, \d, \d$/.test(description)) {
             const numbers = description.split(', ').map((number) => parseInt(number, 10));
             return getComponentsConfigurationDescription(numbers);

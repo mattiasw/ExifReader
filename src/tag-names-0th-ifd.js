@@ -6,9 +6,12 @@ import TagNamesCommon from './tag-names-common.js';
 import {
     getSubfileTypeDescription,
     getOldSubfileTypeDescription,
+    getCompressionDescription,
+    getPhotometricInterpretationDescription,
     getThresholdingDescription,
     getFillOrderDescription,
     getOrientationDescription,
+    getPlanarConfigurationDescription,
     getXPositionDescription,
     getYPositionDescription,
     getGrayResponseUnitDescription,
@@ -18,6 +21,7 @@ import {
     getExtraSamplesDescription,
     getSampleFormatDescription,
     getYCbCrCoefficientsDescription,
+    getYCbCrSubSamplingDescription,
     getYCbCrPositioningDescription,
     getReferenceBlackWhiteDescription,
     getCopyrightDescription,
@@ -44,8 +48,14 @@ export default {
     0x0100: 'ImageWidth',
     0x0101: 'ImageLength',
     0x0102: 'BitsPerSample',
-    0x0103: 'Compression',
-    0x0106: 'PhotometricInterpretation',
+    0x0103: {
+        name: 'Compression',
+        description: getCompressionDescription
+    },
+    0x0106: {
+        name: 'PhotometricInterpretation',
+        description: getPhotometricInterpretationDescription
+    },
     0x0107: {
         name: 'Thresholding',
         description: getThresholdingDescription
@@ -78,7 +88,10 @@ export default {
         'name': 'YResolution',
         'description': TagNamesCommon.YResolution
     },
-    0x011c: 'PlanarConfiguration',
+    0x011c: {
+        name: 'PlanarConfiguration',
+        description: getPlanarConfigurationDescription
+    },
     0x011d: 'PageName',
     0x011e: {
         'name': 'XPosition',
@@ -134,7 +147,10 @@ export default {
         'name': 'YCbCrCoefficients',
         'description': getYCbCrCoefficientsDescription
     },
-    0x0212: 'YCbCrSubSampling',
+    0x0212: {
+        name: 'YCbCrSubSampling',
+        description: getYCbCrSubSamplingDescription
+    },
     0x0213: {
         name: 'YCbCrPositioning',
         description: getYCbCrPositioningDescription

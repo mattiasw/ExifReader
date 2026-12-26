@@ -21,6 +21,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   described like the Exif tags of the same names. For example, the
   `exif:FileSource` value `3` is described as `DSC` instead of `3`. A value that
   is not a whole number is still described by its text.
+- The Exif tags `Compression`, `PhotometricInterpretation`,
+  `PlanarConfiguration`, `YCbCrSubSampling` and `InteroperabilityIndex` are
+  described in words for the values the Exif specification defines, also in the
+  thumbnail tags. For example, `Compression` 6 is described as
+  `JPEG compression (thumbnails only)` instead of `6`, and
+  `InteroperabilityIndex` `R98` as `Exif R98 file or DCF basic file` instead of
+  `R98`. Any other value is still described by the value itself.
+- In XMP, `tiff:Compression`, `tiff:PhotometricInterpretation`,
+  `tiff:PlanarConfiguration` and `tiff:YCbCrSubSampling` are described like the
+  Exif tags of the same names. A text, or a number the specification does not
+  define, is still described by itself.
 
 ### Fixed
 
@@ -52,6 +63,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Exif `ComponentsConfiguration` and `GPSVersionID` tags stored as ASCII
   text are described as that text, like an `ExifVersion` stored that way,
   instead of as an empty text and `Unknown`.
+- The 67 remaining Exif `Flash` values that the specification defines are
+  described instead of being `Unknown`. For example, `0x0c` is described as
+  `Flash did not fire, compulsory flash firing mode, return light not detected`.
+- The Exif `Flash` values `0x10`, `0x14`, `0x30` and `0x50` are described with
+  `compulsory flash suppression mode` instead of `compulsory flash mode`, which
+  is the text for compulsory firing.
+- The Exif `Thresholding` value 2 is described as
+  `Ordered dither or halftone` instead of `Ordered dither or halfton`.
+- In XMP, an `exif:ComponentsConfiguration` with a plain text instead of a list
+  has a description. It was `undefined`.
 
 ### Security
 

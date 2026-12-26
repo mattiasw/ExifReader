@@ -495,14 +495,19 @@ function getFaultyValueDescription(tagEntry, tagType) {
     return typeof description === 'number' ? description : FAULTY_VALUE;
 }
 
-// A tag the dictionary leaves out is described as one it lists by name only.
+// A tag the dictionary leaves out, and a value its description function
+// returns undefined for, is described as one it lists by name only.
 function getTagDescription(tagEntry, tagType, tagValue) {
-    if ((tagEntry !== undefined) && (tagEntry['name'] !== undefined) && (tagEntry['description'] !== undefined)) {
+    let description;
+    if ((tagEntry !== undefined) && (tagEntry['description'] !== undefined)) {
         try {
-            return tagEntry['description'](tagValue);
+            description = tagEntry['description'](tagValue);
         } catch (error) {
-            return getDescriptionFromTagValue(tagValue);
+            description = getDescriptionFromTagValue(tagValue);
         }
+    }
+    if (description !== undefined) {
+        return description;
     }
     if ((tagType === Types.tagTypes['RATIONAL']) || (tagType === Types.tagTypes['SRATIONAL'])) {
         return getQuotientsDescription(getComputedTagValue(tagType, tagValue));

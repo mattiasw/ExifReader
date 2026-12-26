@@ -6,6 +6,7 @@
 
 import {
     decodeXPValue,
+    getCompressionDescription,
     getCopyrightDescription,
     getDefaultBlackRenderDescription,
     getDngVersionDescription,
@@ -16,6 +17,8 @@ import {
     getMakerNoteSafetyDescription,
     getOldSubfileTypeDescription,
     getOrientationDescription,
+    getPhotometricInterpretationDescription,
+    getPlanarConfigurationDescription,
     getPreviewColorSpaceDescription,
     getPrimaryChromaticitiesDescription,
     getProfileEmbedPolicyDescription,
@@ -29,6 +32,7 @@ import {
     getXPositionDescription,
     getYCbCrCoefficientsDescription,
     getYCbCrPositioningDescription,
+    getYCbCrSubSamplingDescription,
     getYPositionDescription
 } from '../../tag-names-0th-ifd-descriptions.js';
 import {
@@ -77,6 +81,7 @@ import {
     getGPSTrackRefDescription,
     getGPSVersionIDDescription
 } from '../../tag-names-gps-ifd-descriptions.js';
+import {getInteroperabilityIndexDescription} from '../../tag-names-interoperability-ifd-descriptions.js';
 import {
     getEncodedString,
     getGpsCoordinateDescription,
@@ -114,8 +119,8 @@ export const OldSubfileType = {name: 'OldSubfileType', ids: [0x00ff], group: 'ex
 export const ImageWidth = {name: 'ImageWidth', ids: [0x0100], group: 'exif', dictionary: '0th', reader: exifBlockReader};
 export const ImageLength = {name: 'ImageLength', ids: [0x0101], group: 'exif', dictionary: '0th', reader: exifBlockReader};
 export const BitsPerSample = {name: 'BitsPerSample', ids: [0x0102], group: 'exif', dictionary: '0th', reader: exifBlockReader};
-export const Compression = {name: 'Compression', ids: [0x0103], group: 'exif', dictionary: '0th', reader: exifBlockReader};
-export const PhotometricInterpretation = {name: 'PhotometricInterpretation', ids: [0x0106], group: 'exif', dictionary: '0th', reader: exifBlockReader};
+export const Compression = {name: 'Compression', ids: [0x0103], group: 'exif', dictionary: '0th', description: getCompressionDescription, reader: exifBlockReader};
+export const PhotometricInterpretation = {name: 'PhotometricInterpretation', ids: [0x0106], group: 'exif', dictionary: '0th', description: getPhotometricInterpretationDescription, reader: exifBlockReader};
 export const Thresholding = {name: 'Thresholding', ids: [0x0107], group: 'exif', dictionary: '0th', description: getThresholdingDescription, reader: exifBlockReader};
 export const CellWidth = {name: 'CellWidth', ids: [0x0108], group: 'exif', dictionary: '0th', reader: exifBlockReader};
 export const CellLength = {name: 'CellLength', ids: [0x0109], group: 'exif', dictionary: '0th', reader: exifBlockReader};
@@ -133,7 +138,7 @@ export const MinSampleValue = {name: 'MinSampleValue', ids: [0x0118], group: 'ex
 export const MaxSampleValue = {name: 'MaxSampleValue', ids: [0x0119], group: 'exif', dictionary: '0th', reader: exifBlockReader};
 export const XResolution = {name: 'XResolution', ids: [0x011a], group: 'exif', dictionary: '0th', description: getXResolutionDescription, reader: exifBlockReader};
 export const YResolution = {name: 'YResolution', ids: [0x011b], group: 'exif', dictionary: '0th', description: getYResolutionDescription, reader: exifBlockReader};
-export const PlanarConfiguration = {name: 'PlanarConfiguration', ids: [0x011c], group: 'exif', dictionary: '0th', reader: exifBlockReader};
+export const PlanarConfiguration = {name: 'PlanarConfiguration', ids: [0x011c], group: 'exif', dictionary: '0th', description: getPlanarConfigurationDescription, reader: exifBlockReader};
 export const PageName = {name: 'PageName', ids: [0x011d], group: 'exif', dictionary: '0th', reader: exifBlockReader};
 export const XPosition = {name: 'XPosition', ids: [0x011e], group: 'exif', dictionary: '0th', description: getXPositionDescription, reader: exifBlockReader};
 export const YPosition = {name: 'YPosition', ids: [0x011f], group: 'exif', dictionary: '0th', description: getYPositionDescription, reader: exifBlockReader};
@@ -159,7 +164,7 @@ export const SampleFormat = {name: 'SampleFormat', ids: [0x0153], group: 'exif',
 export const JPEGInterchangeFormat = {name: 'JPEGInterchangeFormat', ids: [0x0201], group: 'exif', dictionary: '0th', reader: exifBlockReader};
 export const JPEGInterchangeFormatLength = {name: 'JPEGInterchangeFormatLength', ids: [0x0202], group: 'exif', dictionary: '0th', reader: exifBlockReader};
 export const YCbCrCoefficients = {name: 'YCbCrCoefficients', ids: [0x0211], group: 'exif', dictionary: '0th', description: getYCbCrCoefficientsDescription, reader: exifBlockReader};
-export const YCbCrSubSampling = {name: 'YCbCrSubSampling', ids: [0x0212], group: 'exif', dictionary: '0th', reader: exifBlockReader};
+export const YCbCrSubSampling = {name: 'YCbCrSubSampling', ids: [0x0212], group: 'exif', dictionary: '0th', description: getYCbCrSubSamplingDescription, reader: exifBlockReader};
 export const YCbCrPositioning = {name: 'YCbCrPositioning', ids: [0x0213], group: 'exif', dictionary: '0th', description: getYCbCrPositioningDescription, reader: exifBlockReader};
 export const ReferenceBlackWhite = {name: 'ReferenceBlackWhite', ids: [0x0214], group: 'exif', dictionary: '0th', description: getReferenceBlackWhiteDescription, reader: exifBlockReader};
 export const ApplicationNotes = {name: 'ApplicationNotes', ids: [0x02bc], group: 'exif', dictionary: '0th', reader: exifBlockReader};
@@ -391,7 +396,7 @@ export const GPSAreaInformation = {name: 'GPSAreaInformation', ids: [0x001c], gr
 export const GPSDateStamp = {name: 'GPSDateStamp', ids: [0x001d], group: 'exif', dictionary: 'gps', reader: exifBlockReader};
 export const GPSDifferential = {name: 'GPSDifferential', ids: [0x001e], group: 'exif', dictionary: 'gps', description: getGPSDifferentialDescription, reader: exifBlockReader};
 export const GPSHPositioningError = {name: 'GPSHPositioningError', ids: [0x001f], group: 'exif', dictionary: 'gps', reader: exifBlockReader};
-export const InteroperabilityIndex = {name: 'InteroperabilityIndex', ids: [0x0001], group: 'exif', dictionary: 'interoperability', reader: exifBlockReader};
+export const InteroperabilityIndex = {name: 'InteroperabilityIndex', ids: [0x0001], group: 'exif', dictionary: 'interoperability', description: getInteroperabilityIndexDescription, reader: exifBlockReader};
 export const InteroperabilityVersion = {name: 'InteroperabilityVersion', ids: [0x0002], group: 'exif', dictionary: 'interoperability', description: getVersionString, reader: exifBlockReader};
 export const RelatedImageFileFormat = {name: 'RelatedImageFileFormat', ids: [0x1000], group: 'exif', dictionary: 'interoperability', reader: exifBlockReader};
 export const RelatedImageWidth = {name: 'RelatedImageWidth', ids: [0x1001], group: 'exif', dictionary: 'interoperability', reader: exifBlockReader};
