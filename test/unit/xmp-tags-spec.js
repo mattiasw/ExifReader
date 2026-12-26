@@ -2522,6 +2522,21 @@ describe('xmp-tags', function () {
                     });
                 });
 
+                it('should describe an exif:MeteringMode list by its items', () => {
+                    const xmlString = getXmlString(`
+                        <rdf:Description xmlns:exif="http://ns.adobe.com/exif/1.0/">
+                            <exif:MeteringMode>
+                                <rdf:Seq>
+                                    <rdf:li>5</rdf:li>
+                                </rdf:Seq>
+                            </exif:MeteringMode>
+                        </rdf:Description>
+                    `);
+                    const dataView = getDataView(xmlString);
+                    const tags = read(dataView, [{dataOffset: 0, length: xmlString.length}], domParser);
+                    expect(tags['MeteringMode'].description).to.equal('5');
+                });
+
                 it('should describe a tiff:XResolution list whose description function hands the list back', () => {
                     const xmlString = getXmlString(`
                         <rdf:Description xmlns:tiff="http://ns.adobe.com/tiff/1.0/">
@@ -2554,7 +2569,7 @@ describe('xmp-tags', function () {
 
                 it('should describe a tiff:ResolutionUnit list whose item has a member named toString', () => {
                     // The member is returned as toString_, so it does not hide the item's
-                    // toString method and the description function can convert the list.
+                    // toString method.
                     const xmlString = getXmlString(`
                         <rdf:Description xmlns:tiff="http://ns.adobe.com/tiff/1.0/" xmlns:xmp="http://ns.example.com/xmp">
                             <tiff:ResolutionUnit>
@@ -2571,7 +2586,7 @@ describe('xmp-tags', function () {
                             {toString_: {value: '4711', attributes: {}, description: '4711'}}
                         ],
                         attributes: {},
-                        description: 'Unknown'
+                        description: 'toString_: 4711'
                     });
                 });
 
