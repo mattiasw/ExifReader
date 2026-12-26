@@ -65,6 +65,15 @@ Before you open the pull request:
 -   Update `exif-reader.d.ts` and the type tests in `test/types/` if the change
     adds or changes a tag, an option or a return value.
 
+For the pull request itself:
+
+-   Base a tag id, name, value or description text on the specification of
+    the format, and name the document and section in the pull request, so
+    that the review can check it against the same text. AGENTS.md says how
+    other tools fit in.
+-   Have one pull request open at a time.
+-   Keep related changes in one pull request.
+
 [AGENTS.md](AGENTS.md) has the details behind these steps, and describes the
 project structure, the coding style and how to add a tag or an image format. It
 is written for coding agents, and it is the reference for people too.
