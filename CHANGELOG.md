@@ -24,6 +24,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- In XMP, `exif:ColorSpace`, `exif:Contrast`, `exif:CustomRendered`,
+  `exif:ExposureMode`, `exif:ExposureProgram`, `exif:MeteringMode`,
+  `exif:Saturation`, `exif:SceneCaptureType`, `exif:Sharpness`,
+  `exif:WhiteBalance`, `tiff:ResolutionUnit` and
+  `exif:FocalPlaneResolutionUnit` keep a text that is not a whole number as
+  their description, for example `Spot` for `exif:MeteringMode`, instead of
+  `Unknown`. A decimal number such as `5.0`, which was described like `5`, is
+  kept as well. A list of values is described by its items.
 - The Exif `LightSource` value 16 is described as
   `Warm white fluorescent (L 2600 – 3250K)` instead of `Unknown`. The same
   applies to `CalibrationIlluminant1` and `CalibrationIlluminant2` in DNG

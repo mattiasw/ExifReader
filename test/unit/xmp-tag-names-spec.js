@@ -157,6 +157,18 @@ describe('xmp-tag-names', () => {
         expect(XmpTagNames['exif:ColorSpace']('4711')).to.equal('Unknown');
     });
 
+    it('should describe a hexadecimal number for exif:ColorSpace', () => {
+        expect(XmpTagNames['exif:ColorSpace']('0x1')).to.equal('sRGB');
+        expect(XmpTagNames['exif:ColorSpace']('0xFFFF')).to.equal('Uncalibrated');
+        expect(XmpTagNames['exif:ColorSpace'](' \n0xffff\n ')).to.equal('Uncalibrated');
+    });
+
+    it('should keep a value of exif:ColorSpace that only starts like a hexadecimal number', () => {
+        expect(XmpTagNames['exif:ColorSpace']('0x')).to.equal('0x');
+        expect(XmpTagNames['exif:ColorSpace']('0xfffg')).to.equal('0xfffg');
+        expect(XmpTagNames['exif:ColorSpace']('Uncalibrated (0xffff)')).to.equal('Uncalibrated (0xffff)');
+    });
+
     it('should report correct description for exif:Contrast', () => {
         expect(XmpTagNames['exif:Contrast']('0')).to.equal('Normal');
         expect(XmpTagNames['exif:Contrast']('1')).to.equal('Soft');
@@ -238,12 +250,24 @@ describe('xmp-tag-names', () => {
     });
 
     for (const name of [
+        'tiff:ResolutionUnit',
+        'exif:ColorSpace',
+        'exif:Contrast',
+        'exif:CustomRendered',
+        'exif:ExposureMode',
+        'exif:ExposureProgram',
         'exif:FileSource',
+        'exif:FocalPlaneResolutionUnit',
         'exif:GainControl',
         'exif:LightSource',
+        'exif:MeteringMode',
+        'exif:Saturation',
+        'exif:SceneCaptureType',
         'exif:SceneType',
         'exif:SensingMethod',
-        'exif:SubjectDistanceRange'
+        'exif:Sharpness',
+        'exif:SubjectDistanceRange',
+        'exif:WhiteBalance'
     ]) {
         it(`should keep a value of ${name} that is not a whole number`, () => {
             expect(XmpTagNames[name]('Fluorescent')).to.equal('Fluorescent');
@@ -262,6 +286,11 @@ describe('xmp-tag-names', () => {
         expect(XmpTagNames['exif:MeteringMode']('6')).to.equal('Partial');
         expect(XmpTagNames['exif:MeteringMode']('255')).to.equal('Other');
         expect(XmpTagNames['exif:MeteringMode']('4711')).to.equal('Unknown');
+    });
+
+    it('should describe only a whole number for exif:MeteringMode', () => {
+        expect(XmpTagNames['exif:MeteringMode'](' 5 ')).to.equal('Pattern');
+        expect(XmpTagNames['exif:MeteringMode']('5.0')).to.equal('5.0');
     });
 
     it('should report correct description for exif:Saturation', () => {
