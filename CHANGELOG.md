@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Exif `FileSource` values 0, 1 and 2 are described as `Others`,
   `Scanner of transparent type` and `Scanner of reflex type`, as the Exif
   specification says, instead of `Unknown`.
+- The Exif `ComponentsConfiguration` and `GPSVersionID` tags stored as ASCII
+  text are described as that text, like an `ExifVersion` stored that way,
+  instead of as an empty text and `Unknown`.
 
 ## [4.59.0] - 2026-12-25
 
