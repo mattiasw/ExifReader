@@ -309,17 +309,23 @@ describe('image-header-jpeg', () => {
         ]);
     });
 
-    it('should recognize Start of Frame data of the other coding processes', () => {
-        for (const marker of ['\xc1', '\xc3', '\xc5', '\xc6', '\xc7', '\xc9', '\xca', '\xcb', '\xcd', '\xce', '\xcf']) {
-            expect(findBlocks(`\xff\xd8\xff${marker}\x00\x04\x47\x11${SOME_MARKER_CONTENT}`)).to.deep.equal([
+    [1, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15].forEach((number) => {
+        it(`should recognize Start of Frame data of the coding process SOF${number}`, () => {
+            const marker = `\xff${String.fromCharCode(0xc0 + number)}`;
+
+            expect(findBlocks(`\xff\xd8${marker}\x00\x04\x47\x11${SOME_MARKER_CONTENT}`)).to.deep.equal([
                 {kind: 'file', dataOffset: 4},
                 {kind: 'exif', tiffHeaderOffset: 18},
             ]);
-        }
+        });
     });
 
     it('should not recognize the reserved JPG marker as Start of Frame data', () => {
         expect(findBlocks(`\xff\xd8\xff\xc8\x00\x04\x47\x11${SOME_MARKER_CONTENT}`)).to.deep.equal([]);
+    });
+
+    it('should not recognize the RST0 marker, which follows SOF15, as Start of Frame data', () => {
+        expect(findBlocks(`\xff\xd8\xff\xd0\x00\x04\x47\x11${SOME_MARKER_CONTENT}`)).to.deep.equal([]);
     });
 
     it('should keep the last SOF0 segment over any SOF2 segment, in one file block', () => {
