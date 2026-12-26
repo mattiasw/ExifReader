@@ -175,7 +175,13 @@ export function getSensingMethodDescription(value) {
 }
 
 export function getFileSourceDescription(value) {
-    if (value === 3) {
+    if (value === 0) {
+        return 'Others';
+    } else if (value === 1) {
+        return 'Scanner of transparent type';
+    } else if (value === 2) {
+        return 'Scanner of reflex type';
+    } else if (value === 3) {
         return 'DSC';
     }
     return 'Unknown';
