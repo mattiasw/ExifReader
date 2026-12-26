@@ -173,11 +173,11 @@ export function getLightSourceDescription(value) {
     } else if (value === 12) {
         return 'Daylight fluorescent (D 5700 – 7100K)';
     } else if (value === 13) {
-        return 'Day white fluorescent (N 4600 – 5400K)';
+        return 'Day white fluorescent (N 4600 – 5500K)';
     } else if (value === 14) {
-        return 'Cool white fluorescent (W 3900 – 4500K)';
+        return 'Cool white fluorescent (W 3800 – 4500K)';
     } else if (value === 15) {
-        return 'White fluorescent (WW 3200 – 3700K)';
+        return 'White fluorescent (WW 3250 – 3800K)';
     } else if (value === 16) {
         return 'Warm white fluorescent (L 2600 – 3250K)';
     } else if (value === 17) {
