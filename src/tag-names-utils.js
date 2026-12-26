@@ -6,6 +6,8 @@ import {getStringValueFromArray as getStringValue, getByteString} from './utils.
 
 export {getStringValue};
 
+const PRINTABLE_ASCII = /[\x20-\x7e]/;
+
 export function getEncodedString(value) {
     if (isArrayWithoutCharacterCodes(value)) {
         return getStringsText(value) || 'Undefined';
@@ -21,7 +23,7 @@ export function getEncodedString(value) {
             return '[Unicode encoded text]';
         } else if (encoding === '\x00\x00\x00\x00\x00\x00\x00\x00') {
             const text = getByteString(value, 8);
-            if (/[\x20-\x7e]/.test(text)) {
+            if (PRINTABLE_ASCII.test(text)) {
                 return text;
             }
             return '[Undefined encoding]';
@@ -47,6 +49,21 @@ export function getVersionString(value) {
         return getByteString(value);
     }
     return String(value);
+}
+
+/**
+ * Describes an ASCII-typed value of a tag whose bytes are numbers in the
+ * specification. Such bytes stored with the ASCII type come out as strings of
+ * control characters, which are not text.
+ * @param {*} value
+ * @returns {string} The strings joined with ', ' when one of them holds a
+ *     printable ASCII character, otherwise ''.
+ */
+export function getPrintableStringsText(value) {
+    if (isArrayWithoutCharacterCodes(value) && PRINTABLE_ASCII.test(value.filter(isString).join(''))) {
+        return getStringsText(value);
+    }
+    return '';
 }
 
 /**
