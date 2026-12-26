@@ -7,8 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The descriptions of the Exif `LightSource` values 13, 14 and 15 give the
+  color temperature ranges of Exif 2.3 and later:
+  `Day white fluorescent (N 4600 – 5500K)`,
+  `Cool white fluorescent (W 3800 – 4500K)` and
+  `White fluorescent (WW 3250 – 3800K)`. They gave the ranges of Exif 2.2. The
+  same applies to `CalibrationIlluminant1` and `CalibrationIlluminant2` in DNG
+  files.
+
 ### Fixed
 
+- The Exif `LightSource` value 16 is described as
+  `Warm white fluorescent (L 2600 – 3250K)` instead of `Unknown`. The same
+  applies to `CalibrationIlluminant1` and `CalibrationIlluminant2` in DNG
+  files, which use the same values.
+- The Exif `FileSource` values 0, 1 and 2 are described as `Others`,
+  `Scanner of transparent type` and `Scanner of reflex type`, as the Exif
+  specification says, instead of `Unknown`.
 - The Exif tags `AmbientTemperature`, `Humidity`, `Pressure`, `WaterDepth`,
   `Acceleration` and `CameraElevationAngle` are described as `Unknown` if the
   denominator is `0xffffffff`, as the Exif specification says. For example, an
