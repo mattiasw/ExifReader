@@ -213,7 +213,10 @@ export function getSubjectDistanceRangeDescription(value) {
 }
 
 export function getLensSpecificationDescription(value) {
-    return `${getLensFocalLengths(value[0], value[1])} mm f/${getLensApertures(value[2], value[3])}`;
+    const focalLengthFrom = getRoundedRational(value[0]);
+    const focalLengthTo = getRoundedRational(value[1]);
+    const isOneFocalLength = isOneNumber(focalLengthFrom, focalLengthTo);
+    return `${getLensRange(focalLengthFrom, focalLengthTo)} mm f/${getLensApertures(value[2], value[3], isOneFocalLength)}`;
 }
 
 export function getCompositeImageDescription(value) {
@@ -224,24 +227,26 @@ export function getCompositeImageDescription(value) {
     }, value);
 }
 
-function getLensFocalLengths(from, to) {
-    const focalLengthFrom = getRoundedRational(from);
-    const focalLengthTo = getRoundedRational(to);
-    if (focalLengthTo === 0 || focalLengthTo === focalLengthFrom) {
-        return `${focalLengthFrom}`;
-    }
-    return `${focalLengthFrom}-${focalLengthTo}`;
+function isOneNumber(from, to) {
+    return to === 0 || to === from;
 }
 
-function getLensApertures(wide, long) {
-    const apertures = [wide, long].filter(isKnownRational).map(getRoundedRational);
-    if (apertures.length === 0) {
-        return '?';
+function getLensRange(from, to) {
+    return isOneNumber(from, to) ? `${from}` : `${from}-${to}`;
+}
+
+function getLensApertures(wide, long, isOneFocalLength) {
+    const apertureWide = getLensAperture(wide);
+    const apertureLong = getLensAperture(long);
+    // Both F numbers are for the same focal length, so a known one is enough.
+    if (isOneFocalLength && (apertureWide === '?' || apertureLong === '?')) {
+        return `${apertureWide === '?' ? apertureLong : apertureWide}`;
     }
-    if (apertures.length === 1 || apertures[1] === 0 || apertures[1] === apertures[0]) {
-        return `${apertures[0]}`;
-    }
-    return `${apertures[0]}-${apertures[1]}`;
+    return getLensRange(apertureWide, apertureLong);
+}
+
+function getLensAperture(rational) {
+    return isKnownRational(rational) ? getRoundedRational(rational) : '?';
 }
 
 function getRoundedRational(rational) {

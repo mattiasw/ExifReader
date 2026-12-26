@@ -73,6 +73,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Ordered dither or halftone` instead of `Ordered dither or halfton`.
 - In XMP, an `exif:ComponentsConfiguration` with a plain text instead of a list
   has a description. It was `undefined`.
+- The Exif `LensSpecification` description shows an unknown F number (`0/0`) at
+  one end of a zoom lens as `?`, for example `18-55 mm f/?-5.6` instead of
+  `18-55 mm f/5.6` and `18-55 mm f/3.5-?` instead of `18-55 mm f/3.5`. It read
+  like a lens with one constant F number.
 
 ### Security
 
