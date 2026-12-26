@@ -46,8 +46,10 @@ const MAX_XMP_CHUNKS = 1024;
 const APP2_MPF_IDENTIFIER = 'MPF\0';
 
 const SOF0_MARKER = 0xffc0;
-const SOF2_MARKER = 0xffc2;
+const SOF15_MARKER = 0xffcf;
 const DHT_MARKER = 0xffc4;
+const JPG_MARKER = 0xffc8;
+const DAC_MARKER = 0xffcc;
 const DQT_MARKER = 0xffdb;
 const DRI_MARKER = 0xffdd;
 const SOS_MARKER = 0xffda;
@@ -84,7 +86,7 @@ function isJpegFile(dataView) {
  * Walks the JPEG APP/SOF markers and reports the blocks ExifReader reads.
  *
  * Duplicates resolve inside the walk: the best-scored APP1 Exif segment wins,
- * the last SOF0 (or, without one, the last SOF2), JFIF, IPTC and MPF segment
+ * the last SOF0 (or, without one, the last other SOF), JFIF, IPTC and MPF segment
  * wins, and the XMP and ICC segments form one block each with their chunks
  * capped at MAX_XMP_CHUNKS and MAX_ICC_CHUNKS.
  *
@@ -123,10 +125,10 @@ function findJpegOffsets(dataView, ranges) {
             fileBlock = fileBlock || addBlock(blocks, {kind: 'file'});
             fileBlock.dataOffset = sof0DataOffset;
             block = fileBlock;
-        } else if (isSOF2Marker(dataView, appMarkerPosition)) {
+        } else if (isOtherSOFMarker(dataView, appMarkerPosition)) {
             fieldLength = dataView.getUint16(appMarkerPosition + APP_MARKER_SIZE);
             fileBlock = fileBlock || addBlock(blocks, {kind: 'file'});
-            // A SOF0 segment wins over any SOF2 segment.
+            // A SOF0 segment wins over any other SOF segment.
             if (sof0DataOffset === undefined) {
                 fileBlock.dataOffset = appMarkerPosition + APP_MARKER_SIZE;
             }
@@ -252,8 +254,13 @@ function isSOF0Marker(dataView, appMarkerPosition) {
     return (dataView.getUint16(appMarkerPosition) === SOF0_MARKER);
 }
 
-function isSOF2Marker(dataView, appMarkerPosition) {
-    return (dataView.getUint16(appMarkerPosition) === SOF2_MARKER);
+function isOtherSOFMarker(dataView, appMarkerPosition) {
+    const marker = dataView.getUint16(appMarkerPosition);
+    // Three markers in the range of the SOF markers have another meaning.
+    return (marker > SOF0_MARKER) && (marker <= SOF15_MARKER)
+        && (marker !== DHT_MARKER)
+        && (marker !== JPG_MARKER)
+        && (marker !== DAC_MARKER);
 }
 
 function isApp2ICCMarker(dataView, appMarkerPosition) {
@@ -342,9 +349,8 @@ function isAppMarker(dataView, appMarkerPosition) {
     const appMarker = dataView.getUint16(appMarkerPosition);
     return ((appMarker >= APP0_MARKER) && (appMarker <= APP15_MARKER))
         || (appMarker === COMMENT_MARKER)
-        || (appMarker === SOF0_MARKER)
-        || (appMarker === SOF2_MARKER)
         || (appMarker === DHT_MARKER)
+        || (appMarker === DAC_MARKER)
         || (appMarker === DQT_MARKER)
         || (appMarker === DRI_MARKER)
         || (appMarker === SOS_MARKER);
