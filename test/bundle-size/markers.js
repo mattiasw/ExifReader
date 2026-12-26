@@ -50,7 +50,8 @@ const MODULE_MARKERS = {
     'tag-names-0th-ifd.js': 'ProcessingSoftware',
     'tag-names-0th-ifd-descriptions.js': 'Reduced-resolution image',
     'tag-names-exif-ifd.js': 'SpectralSensitivity',
-    'tag-names-exif-ifd-descriptions.js': 'Trilinear sensor',
+    // XMP reuses some descriptions of this module, but not this one.
+    'tag-names-exif-ifd-descriptions.js': '[Raw OECF table data]',
     // Quoted, since getGPSVersionIDDescription in the descriptions module also holds the bare name.
     'tag-names-gps-ifd.js': '\'GPSVersionID\'',
     'tag-names-gps-ifd-descriptions.js': 'Version 2.2',

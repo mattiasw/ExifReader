@@ -199,6 +199,60 @@ describe('xmp-tag-names', () => {
         expect(XmpTagNames['exif:ExposureTime']('24/25')).to.equal('1');
     });
 
+    it('should report correct description for exif:FileSource', () => {
+        expect(XmpTagNames['exif:FileSource']('0')).to.equal('Others');
+        expect(XmpTagNames['exif:FileSource']('1')).to.equal('Scanner of transparent type');
+        expect(XmpTagNames['exif:FileSource']('2')).to.equal('Scanner of reflex type');
+        expect(XmpTagNames['exif:FileSource']('3')).to.equal('DSC');
+        expect(XmpTagNames['exif:FileSource']('4711')).to.equal('Unknown');
+    });
+
+    it('should describe a whole number with surrounding whitespace for exif:FileSource', () => {
+        expect(XmpTagNames['exif:FileSource'](' 3 ')).to.equal('DSC');
+        expect(XmpTagNames['exif:FileSource']('\n3\n')).to.equal('DSC');
+    });
+
+    it('should describe a signed whole number for exif:FileSource', () => {
+        expect(XmpTagNames['exif:FileSource']('+3')).to.equal('DSC');
+        expect(XmpTagNames['exif:FileSource']('-1')).to.equal('Unknown');
+    });
+
+    it('should report correct description for exif:GainControl', () => {
+        expect(XmpTagNames['exif:GainControl']('0')).to.equal('None');
+        expect(XmpTagNames['exif:GainControl']('1')).to.equal('Low gain up');
+        expect(XmpTagNames['exif:GainControl']('2')).to.equal('High gain up');
+        expect(XmpTagNames['exif:GainControl']('3')).to.equal('Low gain down');
+        expect(XmpTagNames['exif:GainControl']('4')).to.equal('High gain down');
+        expect(XmpTagNames['exif:GainControl']('4711')).to.equal('Unknown');
+    });
+
+    it('should report correct description for exif:LightSource', () => {
+        expect(XmpTagNames['exif:LightSource']('1')).to.equal('Daylight');
+        expect(XmpTagNames['exif:LightSource']('3')).to.equal('Tungsten (incandescent light)');
+        expect(XmpTagNames['exif:LightSource']('10')).to.equal('Cloudy weather');
+        expect(XmpTagNames['exif:LightSource']('16')).to.equal('Warm white fluorescent (L 2600 – 3250K)');
+        expect(XmpTagNames['exif:LightSource']('24')).to.equal('ISO studio tungsten');
+        expect(XmpTagNames['exif:LightSource']('255')).to.equal('Other light source');
+        expect(XmpTagNames['exif:LightSource']('0')).to.equal('Unknown');
+        expect(XmpTagNames['exif:LightSource']('4711')).to.equal('Unknown');
+    });
+
+    for (const name of [
+        'exif:FileSource',
+        'exif:GainControl',
+        'exif:LightSource',
+        'exif:SceneType',
+        'exif:SensingMethod',
+        'exif:SubjectDistanceRange'
+    ]) {
+        it(`should keep a value of ${name} that is not a whole number`, () => {
+            expect(XmpTagNames[name]('Fluorescent')).to.equal('Fluorescent');
+            expect(XmpTagNames[name]('2-chip sensor')).to.equal('2-chip sensor');
+            expect(XmpTagNames[name]('1.5')).to.equal('1.5');
+            expect(XmpTagNames[name]('')).to.equal('');
+        });
+    }
+
     it('should report correct description for exif:MeteringMode', () => {
         expect(XmpTagNames['exif:MeteringMode']('1')).to.equal('Average');
         expect(XmpTagNames['exif:MeteringMode']('2')).to.equal('CenterWeightedAverage');
@@ -225,6 +279,22 @@ describe('xmp-tag-names', () => {
         expect(XmpTagNames['exif:SceneCaptureType']('4711')).to.equal('Unknown');
     });
 
+    it('should report correct description for exif:SceneType', () => {
+        expect(XmpTagNames['exif:SceneType']('1')).to.equal('A directly photographed image');
+        expect(XmpTagNames['exif:SceneType']('4711')).to.equal('Unknown');
+    });
+
+    it('should report correct description for exif:SensingMethod', () => {
+        expect(XmpTagNames['exif:SensingMethod']('1')).to.equal('Undefined');
+        expect(XmpTagNames['exif:SensingMethod']('2')).to.equal('One-chip color area sensor');
+        expect(XmpTagNames['exif:SensingMethod']('3')).to.equal('Two-chip color area sensor');
+        expect(XmpTagNames['exif:SensingMethod']('4')).to.equal('Three-chip color area sensor');
+        expect(XmpTagNames['exif:SensingMethod']('5')).to.equal('Color sequential area sensor');
+        expect(XmpTagNames['exif:SensingMethod']('7')).to.equal('Trilinear sensor');
+        expect(XmpTagNames['exif:SensingMethod']('8')).to.equal('Color sequential linear sensor');
+        expect(XmpTagNames['exif:SensingMethod']('4711')).to.equal('Unknown');
+    });
+
     it('should report correct description for exif:Sharpness', () => {
         expect(XmpTagNames['exif:Sharpness']('0')).to.equal('Normal');
         expect(XmpTagNames['exif:Sharpness']('1')).to.equal('Soft');
@@ -239,6 +309,14 @@ describe('xmp-tag-names', () => {
         expect(XmpTagNames['exif:ShutterSpeedValue']('2000/0')).to.equal('1/Infinity');
         expect(XmpTagNames['exif:ShutterSpeedValue']('321928/1000000')).to.equal('0.8');
         expect(XmpTagNames['exif:ShutterSpeedValue']('-584963/1000000')).to.equal('1.5');
+    });
+
+    it('should report correct description for exif:SubjectDistanceRange', () => {
+        expect(XmpTagNames['exif:SubjectDistanceRange']('1')).to.equal('Macro');
+        expect(XmpTagNames['exif:SubjectDistanceRange']('2')).to.equal('Close view');
+        expect(XmpTagNames['exif:SubjectDistanceRange']('3')).to.equal('Distant view');
+        expect(XmpTagNames['exif:SubjectDistanceRange']('0')).to.equal('Unknown');
+        expect(XmpTagNames['exif:SubjectDistanceRange']('4711')).to.equal('Unknown');
     });
 
     it('should report correct description for exif:WhiteBalance', () => {
