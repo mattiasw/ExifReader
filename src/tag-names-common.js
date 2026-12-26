@@ -3,6 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 import {joinMapped} from './utils.js';
+import {getPrintableStringsText} from './tag-names-utils.js';
 
 // Slightly above 0.25 so that a quarter of a second stored with a small error is still described as 1/4.
 const LONGEST_SECONDS_DESCRIBED_AS_FRACTION = 0.25001;
@@ -46,7 +47,7 @@ export function getColorSpaceDescription(value) {
 }
 
 export function getComponentsConfigurationDescription(value) {
-    return joinMapped(value, getComponentText, '');
+    return getPrintableStringsText(value) || joinMapped(value, getComponentText, '');
 }
 
 function getComponentText(component) {
