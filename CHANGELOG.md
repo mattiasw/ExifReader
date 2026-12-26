@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Warm white fluorescent (L 2600 – 3250K)` instead of `Unknown`. The same
   applies to `CalibrationIlluminant1` and `CalibrationIlluminant2` in DNG
   files, which use the same values.
-- The Exif `FileSource` values 1 and 2, for scanned images, are described as
+- The Exif `FileSource` values 0, 1 and 2 are described as `Others`,
   `Scanner of transparent type` and `Scanner of reflex type`, as the Exif
   specification says, instead of `Unknown`.
 
