@@ -41,8 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   as `Image Width`, and the segments after the frame header are read.
   `length: 'auto'` no longer reads such an image whole, and no longer rejects
   one that has no metadata before the frame header.
-- `ICC Profile Date` is an empty string if the ICC profile has no date, which
-  is when all of it is zero. It was `1899-11-30T00:00:00.000Z`.
+- `ICC Profile Date` is an empty string if the date field of the ICC profile
+  is all zeros. It was `1899-11-30T00:00:00.000Z`.
 - The company code `SGI ` in ICC profiles is described as `Silicon Graphics`.
   The code has a space at the end, which the lookup did not have.
 - The Exif `ComponentsConfiguration` and `GPSVersionID` tags stored as ASCII

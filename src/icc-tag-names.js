@@ -110,7 +110,7 @@ export const iccProfile = {
 };
 
 function getDateString(dataView, offset) {
-    // A profile without a date has only zeros here.
+    // A field of only zeros is not a date. ICC.1 defines no value for a missing one.
     if (dataView.getUint32(offset) === 0 && dataView.getUint32(offset + 4) === 0 && dataView.getUint32(offset + 8) === 0) {
         return '';
     }
