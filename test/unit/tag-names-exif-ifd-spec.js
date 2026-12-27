@@ -3,8 +3,10 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 import {expect} from 'chai';
+import ByteOrder from '../../src/byte-order.js';
 import TagNamesExifIfd from '../../src/tag-names-exif-ifd.js';
 import TagNamesCommon from '../../src/tag-names-common.js';
+import Types from '../../src/types.js';
 import {getVersionString} from '../../src/tag-names-utils.js';
 import {getCharacterArray} from '../../src/utils.js';
 
@@ -412,6 +414,124 @@ describe('tag-names-exif-ifd', () => {
         expect(TagNamesExifIfd[0x9286].description(getCharacterArray('\x00\x00\x00\x00\x00\x00\x00\x00'))).to.equal('[Undefined encoding]');
     });
 
+    describe('LearningOptOutIn', () => {
+        const NOT_SPECIFIED = 'All / Individual usage is not specified';
+        const FIGURE_17_SETS = [3, 0, 2, 1, 1, 4, 0];
+        const FIGURE_17_DESCRIPTION = 'All / Individual usage is not specified: Unspecified; '
+            + 'Non-Generative AI/ML Training: Opt-in; '
+            + 'Input to Foundation Model (Trained AI/ML Model) (Purpose of inferring a result): Opt-out';
+
+        it('should have the tag name', () => {
+            expect(TagNamesExifIfd[0x9287].name).to.equal('LearningOptOutIn');
+        });
+
+        it('should describe the example of the specification the same in both byte orders', () => {
+            expect(describeSets(FIGURE_17_SETS, ByteOrder.BIG_ENDIAN)).to.equal(FIGURE_17_DESCRIPTION);
+            expect(describeSets(FIGURE_17_SETS, ByteOrder.LITTLE_ENDIAN)).to.equal(FIGURE_17_DESCRIPTION);
+        });
+
+        it('should read a value in the byte order it is given', () => {
+            expect(describeBytes(toBytes(FIGURE_17_SETS, ByteOrder.BIG_ENDIAN), ByteOrder.LITTLE_ENDIAN)).to.equal('Invalid');
+            expect(describeBytes(toBytes(FIGURE_17_SETS, ByteOrder.LITTLE_ENDIAN), ByteOrder.BIG_ENDIAN)).to.equal('Invalid');
+        });
+
+        it('should describe a single set', () => {
+            expect(describeSets([1, 0, 0])).to.equal('All / Individual usage is not specified: Opt-out');
+            expect(describeSets([1, 0, 1])).to.equal('All / Individual usage is not specified: Opt-in');
+        });
+
+        it('should describe every defined usage in file order', () => {
+            expect(describeSets([5, 0, 0, 3, 1, 2, 2, 1, 0, 4, 1])).to.equal(
+                'All / Individual usage is not specified: Opt-out; '
+                + 'Data Mining: Opt-in; '
+                + 'Generative AI/ML Training: Unspecified; '
+                + 'Non-Generative AI/ML Training: Opt-out; '
+                + 'Input to Foundation Model (Trained AI/ML Model) (Purpose of inferring a result): Opt-in'
+            );
+        });
+
+        it('should describe a reserved usage and a reserved intention as unknown in their places', () => {
+            expect(describeSets([3, 0, 3, 5, 1, 3, 0])).to.equal(`${NOT_SPECIFIED}: Unknown; Unknown: Opt-in; Data Mining: Opt-out`);
+        });
+
+        it('should accept two different reserved usages', () => {
+            expect(describeSets([3, 0, 2, 5, 1, 0xffff, 0])).to.equal(`${NOT_SPECIFIED}: Unspecified; Unknown: Opt-in; Unknown: Opt-out`);
+        });
+
+        it('should ignore bytes after the last set', () => {
+            expect(describeBytes([0, 1, 0, 0, 0, 1, 9, 9, 9])).to.equal(`${NOT_SPECIFIED}: Opt-in`);
+            expect(describeBytes([0, 1, 0, 0, 0, 1, 0, 0, 0, 1])).to.equal(`${NOT_SPECIFIED}: Opt-in`);
+        });
+
+        it('should be invalid without a set', () => {
+            expect(describeBytes([0, 0])).to.equal('Invalid');
+            expect(describeSets([0, 0, 0])).to.equal('Invalid');
+        });
+
+        it('should be invalid when it is too short for its number of sets', () => {
+            expect(describeBytes([0, 1])).to.equal('Invalid');
+            expect(describeBytes([0, 1, 0, 0, 0])).to.equal('Invalid');
+            expect(describeBytes(toBytes(FIGURE_17_SETS).slice(0, -1))).to.equal('Invalid');
+            expect(describeSets([0xffff, 0, 0])).to.equal('Invalid');
+        });
+
+        it('should be invalid when the usage of the first set is not 0', () => {
+            expect(describeSets([1, 1, 0])).to.equal('Invalid');
+            expect(describeSets([2, 1, 0, 0, 0])).to.equal('Invalid');
+            expect(describeSets([1, 0x0100, 0])).to.equal('Invalid');
+        });
+
+        it('should be invalid when a usage is repeated', () => {
+            expect(describeSets([2, 0, 0, 0, 1])).to.equal('Invalid');
+            expect(describeSets([3, 0, 2, 1, 1, 1, 1])).to.equal('Invalid');
+            expect(describeSets([4, 0, 2, 9, 1, 2, 0, 9, 0])).to.equal('Invalid');
+        });
+
+        it('should be invalid when the value is not an array of bytes', () => {
+            for (const value of [
+                7,
+                [],
+                [1],
+                '<faulty value>',
+                ['0', '1', '0', '0', '0', '0'],
+                [0, 1, 0, 0, 0, '0'],
+                [0, 1, 256, 256, 256, 256],
+                [0, 1, 0, 0, 0, -1],
+                [0, 1, 0, 0, 0, 0.5],
+                [[0, 1], [0, 0], [0, 0]]
+            ]) {
+                expect(describeBytes(value), JSON.stringify(value)).to.equal('Invalid');
+            }
+        });
+
+        for (const type of ['BYTE', 'SBYTE', 'UNDEFINED']) {
+            it(`should describe a value of type ${type}, whose items are the bytes of the sets`, () => {
+                expect(describeBytes([0, 1, 0, 0, 0, 1], ByteOrder.BIG_ENDIAN, type)).to.equal(`${NOT_SPECIFIED}: Opt-in`);
+            });
+        }
+
+        for (const type of ['SHORT', 'LONG', 'SSHORT', 'SLONG', 'FLOAT', 'DOUBLE', 'IFD']) {
+            it(`should be invalid for a value of type ${type}, whose items are not bytes`, () => {
+                expect(describeBytes([0, 1, 0, 0, 0, 1], ByteOrder.BIG_ENDIAN, type)).to.equal('Invalid');
+            });
+        }
+
+        function describeSets(shorts, byteOrder = ByteOrder.BIG_ENDIAN) {
+            return describeBytes(toBytes(shorts, byteOrder), byteOrder);
+        }
+
+        function toBytes(shorts, byteOrder = ByteOrder.BIG_ENDIAN) {
+            return shorts.flatMap((short) => {
+                const bigEndian = [short >> 8, short & 0xff];
+                return byteOrder === ByteOrder.LITTLE_ENDIAN ? bigEndian.reverse() : bigEndian;
+            });
+        }
+
+        function describeBytes(value, byteOrder = ByteOrder.BIG_ENDIAN, type = 'UNDEFINED') {
+            return TagNamesExifIfd[0x9287].description(value, byteOrder, Types.tagTypes[type]);
+        }
+    });
+
     it('should have tag SubSecTime', () => {
         expect(TagNamesExifIfd[0x9290]).to.equal('SubSecTime');
     });
@@ -653,6 +773,79 @@ describe('tag-names-exif-ifd', () => {
         expect(TagNamesExifIfd[0xa40c].description(4711)).to.equal('Unknown');
     });
 
+    it('should report correct name and description for DevelopmentType', () => {
+        expect(TagNamesExifIfd[0xa40d].name).to.equal('DevelopmentType');
+        expect(TagNamesExifIfd[0xa40d].description(0x0101)).to.equal(
+            'Development characteristic: For the sameness with the image at the time of capture; '
+            + 'Difference from factory default development: Not Different'
+        );
+        expect(TagNamesExifIfd[0xa40d].description(0x0202)).to.equal(
+            'Development characteristic: Not for the sameness with the image at the time of capture, but without extreme difference; '
+            + 'Difference from factory default development: Different'
+        );
+        expect(TagNamesExifIfd[0xa40d].description(0x0404)).to.equal(
+            'Development characteristic: To make the extreme difference to the image at the time of capture; '
+            + 'Difference from factory default development: unknown'
+        );
+        expect(TagNamesExifIfd[0xa40d].description(0x0104)).to.equal(
+            'Development characteristic: For the sameness with the image at the time of capture; '
+            + 'Difference from factory default development: unknown'
+        );
+    });
+
+    it('should describe one reserved index of DevelopmentType as unknown in its place', () => {
+        expect(TagNamesExifIfd[0xa40d].description(0x0301)).to.equal(
+            'Development characteristic: Unknown; Difference from factory default development: Not Different'
+        );
+        expect(TagNamesExifIfd[0xa40d].description(0x0004)).to.equal(
+            'Development characteristic: Unknown; Difference from factory default development: unknown'
+        );
+        expect(TagNamesExifIfd[0xa40d].description(0x0103)).to.equal(
+            'Development characteristic: For the sameness with the image at the time of capture; '
+            + 'Difference from factory default development: Unknown'
+        );
+    });
+
+    it('should describe a DevelopmentType with two reserved indexes or of another type as unknown', () => {
+        for (const value of [0, 0x0303, [0x0101], '257', 0x10101, 257.5, '<faulty value>']) {
+            expect(TagNamesExifIfd[0xa40d].description(value), JSON.stringify(value)).to.equal('Unknown');
+        }
+    });
+
+    it('should have tag DevelopmentTypeDescription', () => {
+        expect(TagNamesExifIfd[0xa40e]).to.equal('DevelopmentTypeDescription');
+    });
+
+    it('should report correct name and description for DistortionCorrection', () => {
+        expect(TagNamesExifIfd[0xa40f].name).to.equal('DistortionCorrection');
+        expect(TagNamesExifIfd[0xa40f].description(0)).to.equal('Not applied');
+        expect(TagNamesExifIfd[0xa40f].description(1)).to.equal('Applied');
+        expect(TagNamesExifIfd[0xa40f].description(2)).to.equal('Unknown');
+    });
+
+    it('should report correct name and description for ChromaticAberrationCorrection', () => {
+        expect(TagNamesExifIfd[0xa410].name).to.equal('ChromaticAberrationCorrection');
+        expect(TagNamesExifIfd[0xa410].description(0)).to.equal('Not applied');
+        expect(TagNamesExifIfd[0xa410].description(1)).to.equal('Applied');
+        expect(TagNamesExifIfd[0xa410].description(2)).to.equal('Unknown');
+    });
+
+    it('should report correct name and description for ShadingCorrection', () => {
+        expect(TagNamesExifIfd[0xa411].name).to.equal('ShadingCorrection');
+        expect(TagNamesExifIfd[0xa411].description(0)).to.equal('Not applied');
+        expect(TagNamesExifIfd[0xa411].description(1)).to.equal('Applied');
+        expect(TagNamesExifIfd[0xa411].description(2)).to.equal('Unknown');
+    });
+
+    it('should report correct name and description for NoiseReduction', () => {
+        expect(TagNamesExifIfd[0xa412].name).to.equal('NoiseReduction');
+        expect(TagNamesExifIfd[0xa412].description(0)).to.equal('Not Applied');
+        expect(TagNamesExifIfd[0xa412].description(1)).to.equal('Low strength noise reduction');
+        expect(TagNamesExifIfd[0xa412].description(2)).to.equal('Normal strength noise reduction');
+        expect(TagNamesExifIfd[0xa412].description(3)).to.equal('High strength noise reduction');
+        expect(TagNamesExifIfd[0xa412].description(4)).to.equal('Unknown');
+    });
+
     it('should have tag ImageUniqueID', () => {
         expect(TagNamesExifIfd[0xa420]).to.equal('ImageUniqueID');
     });
@@ -701,6 +894,34 @@ describe('tag-names-exif-ifd', () => {
 
     it('should have tag LensSerialNumber', () => {
         expect(TagNamesExifIfd[0xa435]).to.equal('LensSerialNumber');
+    });
+
+    it('should have tag ImageTitle', () => {
+        expect(TagNamesExifIfd[0xa436]).to.equal('ImageTitle');
+    });
+
+    it('should have tag Photographer', () => {
+        expect(TagNamesExifIfd[0xa437]).to.equal('Photographer');
+    });
+
+    it('should have tag ImageEditor', () => {
+        expect(TagNamesExifIfd[0xa438]).to.equal('ImageEditor');
+    });
+
+    it('should have tag CameraFirmware', () => {
+        expect(TagNamesExifIfd[0xa439]).to.equal('CameraFirmware');
+    });
+
+    it('should have tag RAWDevelopingSoftware', () => {
+        expect(TagNamesExifIfd[0xa43a]).to.equal('RAWDevelopingSoftware');
+    });
+
+    it('should have tag ImageEditingSoftware', () => {
+        expect(TagNamesExifIfd[0xa43b]).to.equal('ImageEditingSoftware');
+    });
+
+    it('should have tag MetadataEditingSoftware', () => {
+        expect(TagNamesExifIfd[0xa43c]).to.equal('MetadataEditingSoftware');
     });
 
     it('should have tag CompositeImage', () => {

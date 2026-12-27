@@ -783,6 +783,72 @@ describe('tags-helpers', () => {
         expect(tags['MyRationalTag'].description).to.equal('9, 2');
     });
 
+    describe('the byte order and the type given to a description function', () => {
+        for (const byteOrder of [ByteOrder.LITTLE_ENDIAN, ByteOrder.BIG_ENDIAN]) {
+            const orderName = byteOrder === ByteOrder.LITTLE_ENDIAN ? 'little endian' : 'big endian';
+
+            it(`should be those of the field, ${orderName}`, () => {
+                expect(getDescriptionCalls(byteOrder, 1, 0x42)).to.deep.equal([[0x42, byteOrder, 4]]);
+            });
+
+            it(`should be those of the field for a value past the data, ${orderName}`, () => {
+                expect(getDescriptionCalls(byteOrder, 8, 0x1000)).to.deep.equal([['<faulty value>', byteOrder, 4]]);
+            });
+
+            it(`should describe the same LearningOptOutIn sets the same way, ${orderName}`, () => {
+                const sets = [3, 0, 2, 1, 1, 4, 0].map((short) => toBytes(short, 2, byteOrder)).join('');
+                const tags = readIfd(getDataView(getIfd(0x9287, 7, sets.length, 18, byteOrder) + sets), 'exif', 0, 0, byteOrder);
+
+                expect(tags.LearningOptOutIn.value).to.deep.equal(Array.from(sets).map((character) => character.charCodeAt(0)));
+                expect(tags.LearningOptOutIn.description).to.equal(
+                    'All / Individual usage is not specified: Unspecified; '
+                    + 'Non-Generative AI/ML Training: Opt-in; '
+                    + 'Input to Foundation Model (Trained AI/ML Model) (Purpose of inferring a result): Opt-out'
+                );
+            });
+        }
+
+        it('should not describe the items of a LearningOptOutIn of type SHORT as bytes', () => {
+            const items = [0, 1, 0, 0, 0, 1];
+            const data = items.map((item) => toBytes(item, 2, ByteOrder.BIG_ENDIAN)).join('');
+            const ifd = getIfd(0x9287, 3, items.length, 18, ByteOrder.BIG_ENDIAN);
+            const tags = readIfd(getDataView(ifd + data), 'exif', 0, 0, ByteOrder.BIG_ENDIAN);
+
+            expect(tags.LearningOptOutIn.value).to.deep.equal(items);
+            expect(tags.LearningOptOutIn.description).to.equal('Invalid');
+        });
+
+        function getDescriptionCalls(byteOrder, longCount, slotValue) {
+            const calls = [];
+            restoreTagNames = swapProperties(TagNames, {
+                '0th': {
+                    0x4711: {
+                        name: 'MyLongTag',
+                        description(...args) {
+                            calls.push(args);
+                            return '';
+                        }
+                    }
+                }
+            });
+            readIfd(getDataView(getIfd(0x4711, 4, longCount, slotValue, byteOrder)), '0th', 0, 0, byteOrder);
+            return calls;
+        }
+
+        // An IFD of one field and the offset to the next IFD, 18 bytes.
+        function getIfd(tagCode, tagType, tagCount, slotValue, byteOrder) {
+            return toBytes(1, 2, byteOrder)
+                + toBytes(tagCode, 2, byteOrder) + toBytes(tagType, 2, byteOrder)
+                + toBytes(tagCount, 4, byteOrder) + toBytes(slotValue, 4, byteOrder)
+                + toBytes(0, 4, byteOrder);
+        }
+
+        function toBytes(number, byteCount, byteOrder) {
+            const bigEndian = getByteStringFromNumber(number, byteCount);
+            return byteOrder === ByteOrder.LITTLE_ENDIAN ? Array.from(bigEndian).reverse().join('') : bigEndian;
+        }
+    });
+
     describe('a tag with a description function that returns undefined', () => {
         function readDescriptions(tagType, tagCount, valueBytes) {
             const dataView = getDataView(

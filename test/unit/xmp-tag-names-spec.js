@@ -244,6 +244,17 @@ describe('xmp-tag-names', () => {
         expect(XmpTagNames['exif:LightSource']('10')).to.equal('Cloudy weather');
         expect(XmpTagNames['exif:LightSource']('16')).to.equal('Warm white fluorescent (L 2600 – 3250K)');
         expect(XmpTagNames['exif:LightSource']('24')).to.equal('ISO studio tungsten');
+        expect(XmpTagNames['exif:LightSource']('25')).to.equal('Daylight light source (D 5700 – 7100K)');
+        expect(XmpTagNames['exif:LightSource']('26')).to.equal('Day white light source (N 4600 – 5500K)');
+        expect(XmpTagNames['exif:LightSource']('27')).to.equal('Cool white light source (W 3800 – 4500K)');
+        expect(XmpTagNames['exif:LightSource']('28')).to.equal('White light source (WW 3250 – 3800K)');
+        expect(XmpTagNames['exif:LightSource']('29')).to.equal('Warm white light source (L 2600 – 3250K)');
+        expect(XmpTagNames['exif:LightSource']('30')).to.equal('Daylight LED (D 5700 – 7100K)');
+        expect(XmpTagNames['exif:LightSource']('31')).to.equal('Day white LED (N 4600 – 5500K)');
+        expect(XmpTagNames['exif:LightSource']('32')).to.equal('Cool white LED (W 3800 – 4500K)');
+        expect(XmpTagNames['exif:LightSource']('33')).to.equal('White LED (WW 3250 – 3800K)');
+        expect(XmpTagNames['exif:LightSource']('34')).to.equal('Warm white LED (L 2600 – 3250K)');
+        expect(XmpTagNames['exif:LightSource']('35')).to.equal('Unknown');
         expect(XmpTagNames['exif:LightSource']('255')).to.equal('Other light source');
         expect(XmpTagNames['exif:LightSource']('0')).to.equal('Unknown');
         expect(XmpTagNames['exif:LightSource']('4711')).to.equal('Unknown');

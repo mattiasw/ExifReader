@@ -190,7 +190,7 @@ requirejs(['/path/to/exif-reader.js'], function (ExifReader) {
 > // tags.exif.DateTimeOriginal, tags.gps.Latitude, tags.gps.Longitude
 > ```
 >
-> It bundles to about 12 KiB, against about 42 KiB for the default entry
+> It bundles to about 12 KiB, against about 44 KiB for the default entry
 > (esbuild, minified, Brotli). See [the composable API](#composable-api) for the
 > rest. For everything else, start with the default entry as shown above.
 
