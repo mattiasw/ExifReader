@@ -80,8 +80,16 @@ function getXmpMergeDescriptor(block) {
 }
 
 // A brob XMP box has no chunks, so it does not suppress.
-function isCarriedXmpSuppressed(block, finderBlocks) {
-    return block.carried !== undefined && finderBlocks.some((finderBlock) => finderBlock.kind === 'xmp' && hasXmpData(finderBlock));
+// The verdict is kept on the context: the finder blocks do not change within a
+// load, and a PNG can hold thousands of raw profiles.
+function isCarriedXmpSuppressed(block, finderBlocks, ctx) {
+    if (block.carried === undefined) {
+        return false;
+    }
+    if (ctx.hasFinderXmp === undefined) {
+        ctx.hasFinderXmp = finderBlocks.some((finderBlock) => finderBlock.kind === 'xmp' && hasXmpData(finderBlock));
+    }
+    return ctx.hasFinderXmp;
 }
 
 // In expanded output a brob XMP replaces the xmp group, in flat output it
