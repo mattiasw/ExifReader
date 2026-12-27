@@ -76,6 +76,14 @@ describe('icc-tag-names', () => {
         expect(iccProfile[24].value(getDataView('\x07\xdf\x00\x02\x00\x0f' + '\0'.repeat(6)), 0)).to.equal('2015-02-15T00:00:00.000Z');
     });
 
+    for (const position of [3, 7, 11]) {
+        it(`should not report an empty profile date if only byte ${position} of it is not zero`, () => {
+            const date = '\0'.repeat(position) + '\x01' + '\0'.repeat(11 - position);
+
+            expect(iccProfile[24].value(getDataView(date), 0)).to.not.equal('');
+        });
+    }
+
     it('should report profile signature position 36', () => {
         expect(iccProfile[36].name).to.equal('ICC Signature');
         expect(iccProfile[36].value(getDataView(PROFILE_SIGNATURE), 0)).to.equal('acsp');
