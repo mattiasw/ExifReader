@@ -26,6 +26,12 @@ import {
     getYResolutionDescription
 } from './tag-names-common.js';
 import {
+    getCompressionDescription,
+    getPhotometricInterpretationDescription,
+    getPlanarConfigurationDescription,
+    getYCbCrSubSamplingDescription
+} from './tag-names-0th-ifd-descriptions.js';
+import {
     getFileSourceDescription,
     getGainControlDescription,
     getSceneTypeDescription,
@@ -61,7 +67,16 @@ export default {
         }
         return value;
     },
-    'tiff:ResolutionUnit': (value) => getResolutionUnitDescription(parseInt(value, 10)),
+    'tiff:Compression': (value) => integer(getCompressionDescription, value) || value,
+    'tiff:PhotometricInterpretation': (value) => integer(getPhotometricInterpretationDescription, value) || value,
+    'tiff:PlanarConfiguration': (value) => integer(getPlanarConfigurationDescription, value) || value,
+    'tiff:YCbCrSubSampling'(value, description = value) {
+        if (/^\d+, \d+$/.test(description)) {
+            return getYCbCrSubSamplingDescription(description.split(', ')) || description;
+        }
+        return description;
+    },
+    'tiff:ResolutionUnit': (value) => integer(getResolutionUnitDescription, value),
     'tiff:XResolution': (value) => fraction(getXResolutionDescription, value),
     'tiff:YResolution': (value) => fraction(getYResolutionDescription, value),
     'exif:ApertureValue': (value) => fraction(getApertureValueDescription, value),
@@ -71,19 +86,24 @@ export default {
     'exif:GPSDestLongitude': calculateGPSValue,
     'exif:FNumber': (value) => fraction(getFNumberDescription, value),
     'exif:FocalLength': (value) => fraction(getFocalLengthDescription, value),
-    'exif:FocalPlaneResolutionUnit': (value) => getFocalPlaneResolutionUnitDescription(parseInt(value, 10)),
-    'exif:ColorSpace': (value) => getColorSpaceDescription(parseNumber(value)),
-    'exif:ComponentsConfiguration'(value, description) {
+    'exif:FocalPlaneResolutionUnit': (value) => integer(getFocalPlaneResolutionUnitDescription, value),
+    'exif:ColorSpace'(value) {
+        if (/^\s*0x[\da-f]+\s*$/i.test(value)) {
+            return getColorSpaceDescription(parseInt(value, 16));
+        }
+        return integer(getColorSpaceDescription, value);
+    },
+    'exif:ComponentsConfiguration'(value, description = value) {
         if (/^\d, \d, \d, \d$/.test(description)) {
             const numbers = description.split(', ').map((number) => parseInt(number, 10));
             return getComponentsConfigurationDescription(numbers);
         }
         return description;
     },
-    'exif:Contrast': (value) => getContrastDescription(parseInt(value, 10)),
-    'exif:CustomRendered': (value) => getCustomRenderedDescription(parseInt(value, 10)),
-    'exif:ExposureMode': (value) => getExposureModeDescription(parseInt(value, 10)),
-    'exif:ExposureProgram': (value) => getExposureProgramDescription(parseInt(value, 10)),
+    'exif:Contrast': (value) => integer(getContrastDescription, value),
+    'exif:CustomRendered': (value) => integer(getCustomRenderedDescription, value),
+    'exif:ExposureMode': (value) => integer(getExposureModeDescription, value),
+    'exif:ExposureProgram': (value) => integer(getExposureProgramDescription, value),
     'exif:ExposureTime'(value) {
         if (isFraction(value)) {
             return getExposureTimeDescription(value.split('/').map((number) => parseInt(number, 10)));
@@ -93,15 +113,15 @@ export default {
     'exif:FileSource': (value) => integer(getFileSourceDescription, value),
     'exif:GainControl': (value) => integer(getGainControlDescription, value),
     'exif:LightSource': (value) => integer(getLightSourceDescription, value),
-    'exif:MeteringMode': (value) => getMeteringModeDescription(parseInt(value, 10)),
-    'exif:Saturation': (value) => getSaturationDescription(parseInt(value, 10)),
-    'exif:SceneCaptureType': (value) => getSceneCaptureTypeDescription(parseInt(value, 10)),
+    'exif:MeteringMode': (value) => integer(getMeteringModeDescription, value),
+    'exif:Saturation': (value) => integer(getSaturationDescription, value),
+    'exif:SceneCaptureType': (value) => integer(getSceneCaptureTypeDescription, value),
     'exif:SceneType': (value) => integer(getSceneTypeDescription, value),
     'exif:SensingMethod': (value) => integer(getSensingMethodDescription, value),
-    'exif:Sharpness': (value) => getSharpnessDescription(parseInt(value, 10)),
+    'exif:Sharpness': (value) => integer(getSharpnessDescription, value),
     'exif:ShutterSpeedValue': (value) => fraction(getShutterSpeedValueDescription, value),
     'exif:SubjectDistanceRange': (value) => integer(getSubjectDistanceRangeDescription, value),
-    'exif:WhiteBalance': (value) => getWhiteBalanceDescription(parseInt(value, 10))
+    'exif:WhiteBalance': (value) => integer(getWhiteBalanceDescription, value)
 };
 
 function fraction(func, value) {
@@ -116,13 +136,6 @@ function integer(func, value) {
         return func(parseInt(value, 10));
     }
     return value;
-}
-
-function parseNumber(value) {
-    if (value.substring(0, 2) === '0x') {
-        return parseInt(value.substring(2), 16);
-    }
-    return parseInt(value, 10);
 }
 
 function isFraction(value) {

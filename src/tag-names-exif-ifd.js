@@ -13,6 +13,7 @@ import {
     getSecurityClassificationDescription,
     getSubjectAreaDescription,
     getMakerNoteDescription,
+    getLearningOptOutInDescription,
     getAmbientTemperatureDescription,
     getHumidityDescription,
     getPressureDescription,
@@ -29,6 +30,9 @@ import {
     getGainControlDescription,
     getDeviceSettingDescriptionDescription,
     getSubjectDistanceRangeDescription,
+    getDevelopmentTypeDescription,
+    getCorrectionDescription,
+    getNoiseReductionDescription,
     getLensSpecificationDescription,
     getCompositeImageDescription
 } from './tag-names-exif-ifd-descriptions.js';
@@ -129,6 +133,10 @@ export default {
     0x9286: {
         'name': 'UserComment',
         'description': getEncodedString
+    },
+    0x9287: {
+        name: 'LearningOptOutIn',
+        description: getLearningOptOutInDescription
     },
     0x9290: 'SubSecTime',
     0x9291: 'SubSecTimeOriginal',
@@ -250,6 +258,27 @@ export default {
         'name': 'SubjectDistanceRange',
         'description': getSubjectDistanceRangeDescription
     },
+    0xa40d: {
+        name: 'DevelopmentType',
+        description: getDevelopmentTypeDescription
+    },
+    0xa40e: 'DevelopmentTypeDescription',
+    0xa40f: {
+        name: 'DistortionCorrection',
+        description: getCorrectionDescription
+    },
+    0xa410: {
+        name: 'ChromaticAberrationCorrection',
+        description: getCorrectionDescription
+    },
+    0xa411: {
+        name: 'ShadingCorrection',
+        description: getCorrectionDescription
+    },
+    0xa412: {
+        name: 'NoiseReduction',
+        description: getNoiseReductionDescription
+    },
     0xa420: 'ImageUniqueID',
     0xa430: 'CameraOwnerName',
     0xa431: 'BodySerialNumber',
@@ -260,6 +289,13 @@ export default {
     0xa433: 'LensMake',
     0xa434: 'LensModel',
     0xa435: 'LensSerialNumber',
+    0xa436: 'ImageTitle',
+    0xa437: 'Photographer',
+    0xa438: 'ImageEditor',
+    0xa439: 'CameraFirmware',
+    0xa43a: 'RAWDevelopingSoftware',
+    0xa43b: 'ImageEditingSoftware',
+    0xa43c: 'MetadataEditingSoftware',
     0xa460: {
         name: 'CompositeImage',
         description: getCompositeImageDescription
