@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.60.0] - 2026-12-27
+
 ### Added
 
 - The tags new in Exif 3.0: `ImageTitle`, `Photographer`, `ImageEditor`,
@@ -2806,7 +2808,8 @@ in the browser.
 - Parse Exif tags from JPEG files using the FileReader API.
 - Text descriptions for the 0th IFD, Exif IFD, and GPS IFD tags.
 
-[Unreleased]: https://github.com/mattiasw/ExifReader/compare/v4.59.0...HEAD
+[Unreleased]: https://github.com/mattiasw/ExifReader/compare/v4.60.0...HEAD
+[4.60.0]: https://github.com/mattiasw/ExifReader/compare/v4.59.0...v4.60.0
 [4.59.0]: https://github.com/mattiasw/ExifReader/compare/v4.58.0...v4.59.0
 [4.58.0]: https://github.com/mattiasw/ExifReader/compare/v4.57.0...v4.58.0
 [4.57.0]: https://github.com/mattiasw/ExifReader/compare/v4.56.0...v4.57.0
