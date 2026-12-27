@@ -69,7 +69,7 @@ export const iccProfile = {
     },
     24: {
         'name': 'ICC Profile Date',
-        'value': (dataView, offset) => parseDate(dataView, offset).toISOString()
+        'value': (dataView, offset) => getDateString(dataView, offset)
     },
     36: {
         'name': 'ICC Signature',
@@ -109,6 +109,14 @@ export const iccProfile = {
     },
 };
 
+function getDateString(dataView, offset) {
+    // A field of only zeros is not a date. ICC.1 defines no value for a missing one.
+    if (dataView.getUint32(offset) === 0 && dataView.getUint32(offset + 4) === 0 && dataView.getUint32(offset + 8) === 0) {
+        return '';
+    }
+    return parseDate(dataView, offset).toISOString();
+}
+
 function parseDate(dataView, offset) {
     const year = dataView.getUint16(offset);
     const month = dataView.getUint16(offset + 2) - 1;
@@ -129,7 +137,7 @@ function toCompany(value) {
         case 'adbe': return 'Adobe';
         case 'msft': return 'Microsoft';
         case 'sunw': return 'Sun Microsystems';
-        case 'sgi': return 'Silicon Graphics';
+        case 'sgi ': return 'Silicon Graphics';
         case 'tgnt': return 'Taligent';
         default: return value;
     }
