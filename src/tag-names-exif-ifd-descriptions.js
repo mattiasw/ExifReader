@@ -2,7 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-import {getTableDescription} from './tag-names-utils.js';
+import Types, {getShortAt} from './types.js';
+import {findTableDescription, getTableDescription} from './tag-names-utils.js';
 
 export function getOECFDescription() {
     return '[Raw OECF table data]';
@@ -90,6 +91,51 @@ export function getSubjectAreaDescription(value) {
 
 export function getMakerNoteDescription() {
     return '[Raw maker note data]';
+}
+
+export function getLearningOptOutInDescription(value, byteOrder, tagType) {
+    // The items of a wider type are not the bytes in the file, also when each is
+    // small enough to look like one.
+    if (Types.typeSizes[tagType] !== 1 || !Array.isArray(value) || value.length < 2 || !value.every(isByte)) {
+        return 'Invalid';
+    }
+
+    // DC-008-2026 Figure 16 gives these numbers the type SHORT, so they have
+    // the byte order of the TIFF header.
+    const dataView = new DataView(new Uint8Array(value).buffer);
+    const setCount = getShortAt(dataView, 0, byteOrder);
+    if (setCount === 0 || value.length < 2 + 4 * setCount) {
+        return 'Invalid';
+    }
+
+    const usageTexts = {
+        0: 'All / Individual usage is not specified',
+        1: 'Non-Generative AI/ML Training',
+        2: 'Generative AI/ML Training',
+        3: 'Data Mining',
+        4: 'Input to Foundation Model (Trained AI/ML Model) (Purpose of inferring a result)'
+    };
+    const intentionTexts = {
+        0: 'Opt-out',
+        1: 'Opt-in',
+        2: 'Unspecified'
+    };
+    const seenUsages = {};
+    const descriptions = [];
+    for (let i = 0; i < setCount; i++) {
+        const usage = getShortAt(dataView, 2 + 4 * i, byteOrder);
+        const intention = getShortAt(dataView, 4 + 4 * i, byteOrder);
+        if ((i === 0 && usage !== 0) || seenUsages[usage]) {
+            return 'Invalid';
+        }
+        seenUsages[usage] = true;
+        descriptions.push(`${getTableDescription(usageTexts, usage)}: ${getTableDescription(intentionTexts, intention)}`);
+    }
+    return descriptions.join('; ');
+}
+
+function isByte(item) {
+    return (item & 0xff) === item;
 }
 
 export function getAmbientTemperatureDescription(value) {
@@ -210,6 +256,44 @@ export function getSubjectDistanceRangeDescription(value) {
         return 'Distant view';
     }
     return 'Unknown';
+}
+
+export function getDevelopmentTypeDescription(value) {
+    // Bitwise operators convert their operand, so [257] and '257' are rejected here.
+    if ((value & 0xffff) !== value) {
+        return 'Unknown';
+    }
+
+    const characteristic = findTableDescription({
+        1: 'For the sameness with the image at the time of capture',
+        2: 'Not for the sameness with the image at the time of capture, but without extreme difference',
+        4: 'To make the extreme difference to the image at the time of capture'
+    }, value >> 8);
+    const difference = findTableDescription({
+        1: 'Not Different',
+        2: 'Different',
+        4: 'unknown'
+    }, value & 0xff);
+    if (characteristic === undefined && difference === undefined) {
+        return 'Unknown';
+    }
+    return `Development characteristic: ${characteristic || 'Unknown'}; Difference from factory default development: ${difference || 'Unknown'}`;
+}
+
+export function getCorrectionDescription(value) {
+    return getTableDescription({
+        0: 'Not applied',
+        1: 'Applied'
+    }, value);
+}
+
+export function getNoiseReductionDescription(value) {
+    return getTableDescription({
+        0: 'Not Applied',
+        1: 'Low strength noise reduction',
+        2: 'Normal strength noise reduction',
+        3: 'High strength noise reduction'
+    }, value);
 }
 
 export function getLensSpecificationDescription(value) {

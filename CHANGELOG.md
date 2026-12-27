@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The tags new in Exif 3.0: `ImageTitle`, `Photographer`, `ImageEditor`,
+  `CameraFirmware`, `RAWDevelopingSoftware`, `ImageEditingSoftware` and
+  `MetadataEditingSoftware`.
+- The tags new in Exif 3.1: `LearningOptOutIn`, `DevelopmentType`,
+  `DevelopmentTypeDescription`, `DistortionCorrection`,
+  `ChromaticAberrationCorrection`, `ShadingCorrection` and `NoiseReduction`.
+  The description of `LearningOptOutIn` lists each usage with its intention,
+  for example
+  `All / Individual usage is not specified: Unspecified; Data Mining: Opt-out`,
+  and is `Invalid` for a tag that breaks the rules of the specification.
+- The `LightSource` values 25 to 34, new in Exif 3.1, are described in words,
+  for example 30 as `Daylight LED (D 5700 – 7100K)`, also for
+  `CalibrationIlluminant1` and `CalibrationIlluminant2` in DNG files. They were
+  described as `Unknown`. In XMP, `exif:LightSource` has the same descriptions.
+- The `GPSVersionID` value 2.4.0.0, new in Exif 3.0, is described as
+  `Version 2.4` instead of `Unknown`.
+
 ### Changed
 
 - The descriptions of the Exif `LightSource` values 13, 14 and 15 give the

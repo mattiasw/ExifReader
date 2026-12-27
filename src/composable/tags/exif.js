@@ -41,15 +41,19 @@ import {
     getCFAPatternDescription,
     getCameraElevationAngleDescription,
     getCompositeImageDescription,
+    getCorrectionDescription,
+    getDevelopmentTypeDescription,
     getDeviceSettingDescriptionDescription,
     getDigitalZoomRatioDescription,
     getFileSourceDescription,
     getFlashDescription,
     getGainControlDescription,
     getHumidityDescription,
+    getLearningOptOutInDescription,
     getLensSpecificationDescription,
     getMakerNoteDescription,
     getMaxApertureValueDescription,
+    getNoiseReductionDescription,
     getOECFDescription,
     getPressureDescription,
     getSceneTypeDescription,
@@ -302,6 +306,7 @@ export const ImageHistory = {name: 'ImageHistory', ids: [0x9213], group: 'exif',
 export const SubjectArea = {name: 'SubjectArea', ids: [0x9214], group: 'exif', dictionary: 'exif', description: getSubjectAreaDescription, reader: exifBlockReader};
 export const MakerNote = {name: 'MakerNote', ids: [0x927c], group: 'exif', dictionary: 'exif', description: getMakerNoteDescription, reader: exifBlockReader};
 export const UserComment = {name: 'UserComment', ids: [0x9286], group: 'exif', dictionary: 'exif', description: getEncodedString, reader: exifBlockReader};
+export const LearningOptOutIn = {name: 'LearningOptOutIn', ids: [0x9287], group: 'exif', dictionary: 'exif', description: getLearningOptOutInDescription, reader: exifBlockReader};
 export const SubSecTime = {name: 'SubSecTime', ids: [0x9290], group: 'exif', dictionary: 'exif', reader: exifBlockReader};
 export const SubSecTimeOriginal = {name: 'SubSecTimeOriginal', ids: [0x9291], group: 'exif', dictionary: 'exif', reader: exifBlockReader};
 export const SubSecTimeDigitized = {name: 'SubSecTimeDigitized', ids: [0x9292], group: 'exif', dictionary: 'exif', reader: exifBlockReader};
@@ -341,6 +346,12 @@ export const Saturation = {name: 'Saturation', ids: [0xa409, 0xfe55], group: 'ex
 export const Sharpness = {name: 'Sharpness', ids: [0xa40a, 0xfe56], group: 'exif', dictionary: 'exif', description: getSharpnessDescription, describedIds: [0xa40a], reader: exifBlockReader};
 export const DeviceSettingDescription = {name: 'DeviceSettingDescription', ids: [0xa40b], group: 'exif', dictionary: 'exif', description: getDeviceSettingDescriptionDescription, reader: exifBlockReader};
 export const SubjectDistanceRange = {name: 'SubjectDistanceRange', ids: [0xa40c], group: 'exif', dictionary: 'exif', description: getSubjectDistanceRangeDescription, reader: exifBlockReader};
+export const DevelopmentType = {name: 'DevelopmentType', ids: [0xa40d], group: 'exif', dictionary: 'exif', description: getDevelopmentTypeDescription, reader: exifBlockReader};
+export const DevelopmentTypeDescription = {name: 'DevelopmentTypeDescription', ids: [0xa40e], group: 'exif', dictionary: 'exif', reader: exifBlockReader};
+export const DistortionCorrection = {name: 'DistortionCorrection', ids: [0xa40f], group: 'exif', dictionary: 'exif', description: getCorrectionDescription, reader: exifBlockReader};
+export const ChromaticAberrationCorrection = {name: 'ChromaticAberrationCorrection', ids: [0xa410], group: 'exif', dictionary: 'exif', description: getCorrectionDescription, reader: exifBlockReader};
+export const ShadingCorrection = {name: 'ShadingCorrection', ids: [0xa411], group: 'exif', dictionary: 'exif', description: getCorrectionDescription, reader: exifBlockReader};
+export const NoiseReduction = {name: 'NoiseReduction', ids: [0xa412], group: 'exif', dictionary: 'exif', description: getNoiseReductionDescription, reader: exifBlockReader};
 export const ImageUniqueID = {name: 'ImageUniqueID', ids: [0xa420], group: 'exif', dictionary: 'exif', reader: exifBlockReader};
 export const CameraOwnerName = {name: 'CameraOwnerName', ids: [0xa430], group: 'exif', dictionary: 'exif', reader: exifBlockReader};
 export const BodySerialNumber = {name: 'BodySerialNumber', ids: [0xa431], group: 'exif', dictionary: 'exif', reader: exifBlockReader};
@@ -348,6 +359,13 @@ export const LensSpecification = {name: 'LensSpecification', ids: [0xa432], grou
 export const LensMake = {name: 'LensMake', ids: [0xa433], group: 'exif', dictionary: 'exif', reader: exifBlockReader};
 export const LensModel = {name: 'LensModel', ids: [0xa434], group: 'exif', dictionary: 'exif', reader: exifBlockReader};
 export const LensSerialNumber = {name: 'LensSerialNumber', ids: [0xa435], group: 'exif', dictionary: 'exif', reader: exifBlockReader};
+export const ImageTitle = {name: 'ImageTitle', ids: [0xa436], group: 'exif', dictionary: 'exif', reader: exifBlockReader};
+export const Photographer = {name: 'Photographer', ids: [0xa437], group: 'exif', dictionary: 'exif', reader: exifBlockReader};
+export const ImageEditor = {name: 'ImageEditor', ids: [0xa438], group: 'exif', dictionary: 'exif', reader: exifBlockReader};
+export const CameraFirmware = {name: 'CameraFirmware', ids: [0xa439], group: 'exif', dictionary: 'exif', reader: exifBlockReader};
+export const RAWDevelopingSoftware = {name: 'RAWDevelopingSoftware', ids: [0xa43a], group: 'exif', dictionary: 'exif', reader: exifBlockReader};
+export const ImageEditingSoftware = {name: 'ImageEditingSoftware', ids: [0xa43b], group: 'exif', dictionary: 'exif', reader: exifBlockReader};
+export const MetadataEditingSoftware = {name: 'MetadataEditingSoftware', ids: [0xa43c], group: 'exif', dictionary: 'exif', reader: exifBlockReader};
 export const CompositeImage = {name: 'CompositeImage', ids: [0xa460], group: 'exif', dictionary: 'exif', description: getCompositeImageDescription, reader: exifBlockReader};
 export const SourceImageNumberOfCompositeImage = {name: 'SourceImageNumberOfCompositeImage', ids: [0xa461], group: 'exif', dictionary: 'exif', reader: exifBlockReader};
 export const SourceExposureTimesOfCompositeImage = {name: 'SourceExposureTimesOfCompositeImage', ids: [0xa462], group: 'exif', dictionary: 'exif', reader: exifBlockReader};
