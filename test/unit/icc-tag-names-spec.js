@@ -59,7 +59,7 @@ describe('icc-tag-names', () => {
 
     it('should report connection space at position 20', () => {
         expect(iccProfile[20].name).to.equal('Connection Space');
-        expect(iccProfile[20].value(getDataView(PCS_NONE)), 0).to.equal('');
+        expect(iccProfile[20].value(getDataView(PCS_NONE), 0)).to.equal(PCS_NONE);
         expect(iccProfile[20].value(dataViewFromString('Lab '), 0)).to.equal('Lab ');
     });
 
