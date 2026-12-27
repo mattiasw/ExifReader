@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The `Altitude` value in the `gps` group is negative if `GPSAltitudeRef` is
   `3`, which Exif 3.0 added for an altitude below sea level. `GPSAltitudeRef`
   values `2` and `3` are described instead of being `Unknown`.
+- `ICC Profile Date` is an empty string if the date field of the ICC profile
+  is all zeros. It was `1899-11-30T00:00:00.000Z`.
+- The company code `SGI ` in ICC profiles is described as `Silicon Graphics`.
+  The code has a space at the end, which the lookup did not have.
 
 ## [4.60.0] - 2026-12-27
 
