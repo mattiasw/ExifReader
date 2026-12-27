@@ -24,6 +24,7 @@ const DESCRIPTION_FILES = [
     'tag-names-0th-ifd-descriptions.js',
     'tag-names-exif-ifd-descriptions.js',
     'tag-names-gps-ifd-descriptions.js',
+    'tag-names-interoperability-ifd-descriptions.js',
     'iptc-tag-names-descriptions.js',
     'tag-names-utils.js',
     COMMON_FILE

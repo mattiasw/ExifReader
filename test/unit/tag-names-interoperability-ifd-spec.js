@@ -8,7 +8,16 @@ import {getVersionString} from '../../src/tag-names-utils.js';
 
 describe('tag-names-interoperability-ifd', () => {
     it('should have tag InteroperabilityIndex', () => {
-        expect(TagNamesInteroperabilityIfd[0x0001]).to.equal('InteroperabilityIndex');
+        expect(TagNamesInteroperabilityIfd[0x0001].name).to.equal('InteroperabilityIndex');
+        expect(TagNamesInteroperabilityIfd[0x0001].description(['R98'])).to.equal('Exif R98 file or DCF basic file');
+        expect(TagNamesInteroperabilityIfd[0x0001].description(['THM'])).to.equal('DCF thumbnail file');
+        expect(TagNamesInteroperabilityIfd[0x0001].description(['R03'])).to.equal('DCF option file');
+    });
+
+    it('should give no description of an InteroperabilityIndex the specification does not define', () => {
+        for (const value of [['R99'], ['r98'], ['R98 '], ['\x01\x02'], ['R98', 'THM'], ['constructor'], ['__proto__'], [], 1]) {
+            expect(TagNamesInteroperabilityIfd[0x0001].description(value), String(value)).to.equal(undefined);
+        }
     });
 
     it('should have tag InteroperabilityVersion', () => {

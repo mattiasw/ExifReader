@@ -48,17 +48,24 @@ describe('tag-names-0th-ifd', () => {
     });
 
     it('should have tag Compression', () => {
-        expect(TagNames0thIfd[0x0103]).to.equal('Compression');
+        expect(TagNames0thIfd[0x0103].name).to.equal('Compression');
+        expect(TagNames0thIfd[0x0103].description(1)).to.equal('Uncompressed');
+        expect(TagNames0thIfd[0x0103].description(6)).to.equal('JPEG compression (thumbnails only)');
+        expect(TagNames0thIfd[0x0103].description(5)).to.equal(undefined);
+        expect(TagNames0thIfd[0x0103].description([6, 1])).to.equal(undefined);
     });
 
     it('should have tag PhotometricInterpretation', () => {
-        expect(TagNames0thIfd[0x0106]).to.equal('PhotometricInterpretation');
+        expect(TagNames0thIfd[0x0106].name).to.equal('PhotometricInterpretation');
+        expect(TagNames0thIfd[0x0106].description(2)).to.equal('RGB');
+        expect(TagNames0thIfd[0x0106].description(6)).to.equal('YCbCr');
+        expect(TagNames0thIfd[0x0106].description(1)).to.equal(undefined);
     });
 
     it('should have tag Thresholding', () => {
         expect(TagNames0thIfd[0x0107].name).to.equal('Thresholding');
         expect(TagNames0thIfd[0x0107].description(1)).to.equal('No dithering or halftoning');
-        expect(TagNames0thIfd[0x0107].description(2)).to.equal('Ordered dither or halfton');
+        expect(TagNames0thIfd[0x0107].description(2)).to.equal('Ordered dither or halftone');
         expect(TagNames0thIfd[0x0107].description(3)).to.equal('Randomized dither');
         expect(TagNames0thIfd[0x0107].description(42)).to.equal('Unknown');
     });
@@ -144,7 +151,10 @@ describe('tag-names-0th-ifd', () => {
     });
 
     it('should have tag PlanarConfiguration', () => {
-        expect(TagNames0thIfd[0x011c]).to.equal('PlanarConfiguration');
+        expect(TagNames0thIfd[0x011c].name).to.equal('PlanarConfiguration');
+        expect(TagNames0thIfd[0x011c].description(1)).to.equal('Chunky format');
+        expect(TagNames0thIfd[0x011c].description(2)).to.equal('Planar format');
+        expect(TagNames0thIfd[0x011c].description(3)).to.equal(undefined);
     });
 
     it('should have tag PageName', () => {
@@ -310,7 +320,11 @@ describe('tag-names-0th-ifd', () => {
     });
 
     it('should have tag YCbCrSubSampling', () => {
-        expect(TagNames0thIfd[0x0212]).to.equal('YCbCrSubSampling');
+        expect(TagNames0thIfd[0x0212].name).to.equal('YCbCrSubSampling');
+        expect(TagNames0thIfd[0x0212].description([2, 1])).to.equal('YCbCr4:2:2');
+        expect(TagNames0thIfd[0x0212].description([2, 2])).to.equal('YCbCr4:2:0');
+        expect(TagNames0thIfd[0x0212].description([1, 2])).to.equal(undefined);
+        expect(TagNames0thIfd[0x0212].description(2)).to.equal(undefined);
     });
 
     it('should report correct name and description for YCbCrPositioning', () => {

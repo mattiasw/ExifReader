@@ -21,7 +21,7 @@ import {file, jpegHeader} from '../../../src/composable/formats/jpeg.js';
 import {
     allGroups, exif, iptc, xmp, icc, photoshop, mpf, canon, pentax, makerNotes, gps, composite, thumbnail,
 } from '../../../src/composable/groups.js';
-import {DateTime, DateTimeOriginal, DateTimeDigitized, GPSLatitude, GPSLongitude, WhiteBalance, InteroperabilityIndex, Make as MakeTag} from '../../../src/composable/tags/exif.js';
+import {DateTime, DateTimeOriginal, DateTimeDigitized, GPSLatitude, GPSLongitude, WhiteBalance, InteroperabilityIndex, LearningOptOutIn, ImageTitle, Make as MakeTag} from '../../../src/composable/tags/exif.js';
 import {ByLine, Headline, CodedCharacterSet, Keywords, SubLocation, DateCreated} from '../../../src/composable/tags/iptc.js';
 import {exifBlockReader} from '../../../src/composable/exif-block-reader.js';
 import {iptcBlockReader} from '../../../src/composable/iptc-block-reader.js';
@@ -1440,6 +1440,67 @@ describe('composable/core', () => {
             });
         });
 
+        describe('LearningOptOutIn', () => {
+            const readers = {
+                'the exif group': createReader({formats: [tiff], groups: [exif]}),
+                'tag descriptors': createReader({formats: [tiff], tags: [LearningOptOutIn, ImageTitle]}),
+            };
+
+            for (const readerName of Object.keys(readers)) {
+                for (const littleEndian of [true, false]) {
+                    it(`should be described in the byte order of the file, ${littleEndian ? 'little' : 'big'} endian, reader with ${readerName}`, async () => {
+                        const tags = await readers[readerName].load(getLearningOptOutInTiff(littleEndian));
+
+                        expect(tags.exif.LearningOptOutIn.description).to.equal(
+                            'All / Individual usage is not specified: Unspecified; '
+                            + 'Non-Generative AI/ML Training: Opt-in; '
+                            + 'Input to Foundation Model (Trained AI/ML Model) (Purpose of inferring a result): Opt-out'
+                        );
+                        expect(tags.exif.ImageTitle.description).to.equal('Tag');
+                    });
+                }
+            }
+
+            // getTiff lays out big endian only. This is IFD0 with the Exif IFD
+            // pointer, the Exif IFD with the two tags, then the sets.
+            function getLearningOptOutInTiff(littleEndian) {
+                const sets = [3, 0, 2, 1, 1, 4, 0];
+                const exifIfdOffset = 8 + 2 + 12 + 4;
+                const setsOffset = exifIfdOffset + 2 + 2 * 12 + 4;
+                const view = new DataView(new ArrayBuffer(setsOffset + 2 * sets.length));
+                let offset = 0;
+
+                writeShorts(littleEndian ? 0x4949 : 0x4d4d, 0x2a);
+                writeLongs(8);
+                writeShorts(1, 0x8769, 4);
+                writeLongs(1, exifIfdOffset, 0);
+                writeShorts(2, 0x9287, 7);
+                writeLongs(2 * sets.length, setsOffset);
+                writeShorts(0xa436, 129);
+                writeLongs(4);
+                for (const character of 'Tag\0') {
+                    view.setUint8(offset++, character.charCodeAt(0));
+                }
+                writeLongs(0);
+                writeShorts(...sets);
+                return view;
+
+                function writeShorts(...numbers) {
+                    for (const number of numbers) {
+                        view.setUint16(offset, number, littleEndian);
+                        offset += 2;
+                    }
+                }
+
+                function writeLongs(...numbers) {
+                    for (const number of numbers) {
+                        view.setUint32(offset, number, littleEndian);
+                        offset += 4;
+                    }
+                }
+            }
+        });
+
         describe('tag descriptors', () => {
             const dateTimeReader = createReader({formats: [jpeg], tags: [DateTime]});
             const filteredDateTimeReader = createReader({formats: [jpeg], tags: [DateTime], tagFilter});
@@ -1885,7 +1946,7 @@ describe('composable/core', () => {
                 Title: {value: 'xmp', attributes: {}, description: 'xmp'},
             };
             const THUMBNAIL_TAGS = {
-                Compression: {id: 0x0103, value: 6, description: '6'},
+                Compression: {id: 0x0103, value: 6, description: 'JPEG compression (thumbnails only)'},
                 JPEGInterchangeFormat: {id: 0x0201, value: 506, description: '506'},
                 JPEGInterchangeFormatLength: {id: 0x0202, value: 9, description: '9'},
                 type: 'image/jpeg',

@@ -3,8 +3,10 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 import {expect} from 'chai';
+import ByteOrder from '../../src/byte-order.js';
 import TagNamesExifIfd from '../../src/tag-names-exif-ifd.js';
 import TagNamesCommon from '../../src/tag-names-common.js';
+import Types from '../../src/types.js';
 import {getVersionString} from '../../src/tag-names-utils.js';
 import {getCharacterArray} from '../../src/utils.js';
 
@@ -227,14 +229,14 @@ describe('tag-names-exif-ifd', () => {
         expect(TagNamesExifIfd[0x9209].description(0x09)).to.equal('Flash fired, compulsory flash mode');
         expect(TagNamesExifIfd[0x9209].description(0x0d)).to.equal('Flash fired, compulsory flash mode, return light not detected');
         expect(TagNamesExifIfd[0x9209].description(0x0f)).to.equal('Flash fired, compulsory flash mode, return light detected');
-        expect(TagNamesExifIfd[0x9209].description(0x10)).to.equal('Flash did not fire, compulsory flash mode');
-        expect(TagNamesExifIfd[0x9209].description(0x14)).to.equal('Flash did not fire, compulsory flash mode, return light not detected');
+        expect(TagNamesExifIfd[0x9209].description(0x10)).to.equal('Flash did not fire, compulsory flash suppression mode');
+        expect(TagNamesExifIfd[0x9209].description(0x14)).to.equal('Flash did not fire, compulsory flash suppression mode, return light not detected');
         expect(TagNamesExifIfd[0x9209].description(0x18)).to.equal('Flash did not fire, auto mode');
         expect(TagNamesExifIfd[0x9209].description(0x19)).to.equal('Flash fired, auto mode');
         expect(TagNamesExifIfd[0x9209].description(0x1d)).to.equal('Flash fired, auto mode, return light not detected');
         expect(TagNamesExifIfd[0x9209].description(0x1f)).to.equal('Flash fired, auto mode, return light detected');
         expect(TagNamesExifIfd[0x9209].description(0x20)).to.equal('No flash function');
-        expect(TagNamesExifIfd[0x9209].description(0x30)).to.equal('Flash did not fire, compulsory flash mode, no flash function');
+        expect(TagNamesExifIfd[0x9209].description(0x30)).to.equal('Flash did not fire, compulsory flash suppression mode, no flash function');
         expect(TagNamesExifIfd[0x9209].description(0x40)).to.equal('Flash did not fire, red-eye reduction mode');
         expect(TagNamesExifIfd[0x9209].description(0x41)).to.equal('Flash fired, red-eye reduction mode');
         expect(TagNamesExifIfd[0x9209].description(0x45)).to.equal('Flash fired, red-eye reduction mode, return light not detected');
@@ -243,12 +245,117 @@ describe('tag-names-exif-ifd', () => {
         expect(TagNamesExifIfd[0x9209].description(0x49)).to.equal('Flash fired, compulsory flash mode, red-eye reduction mode');
         expect(TagNamesExifIfd[0x9209].description(0x4d)).to.equal('Flash fired, compulsory flash mode, red-eye reduction mode, return light not detected');
         expect(TagNamesExifIfd[0x9209].description(0x4f)).to.equal('Flash fired, compulsory flash mode, red-eye reduction mode, return light detected');
-        expect(TagNamesExifIfd[0x9209].description(0x50)).to.equal('Flash did not fire, compulsory flash mode, red-eye reduction mode');
+        expect(TagNamesExifIfd[0x9209].description(0x50)).to.equal('Flash did not fire, compulsory flash suppression mode, red-eye reduction mode');
         expect(TagNamesExifIfd[0x9209].description(0x58)).to.equal('Flash did not fire, auto mode, red-eye reduction mode');
         expect(TagNamesExifIfd[0x9209].description(0x59)).to.equal('Flash fired, auto mode, red-eye reduction mode');
         expect(TagNamesExifIfd[0x9209].description(0x5d)).to.equal('Flash fired, auto mode, return light not detected, red-eye reduction mode');
         expect(TagNamesExifIfd[0x9209].description(0x5f)).to.equal('Flash fired, auto mode, return light detected, red-eye reduction mode');
         expect(TagNamesExifIfd[0x9209].description(4711)).to.equal('Unknown');
+    });
+
+    it('should describe the combinations of the Flash fields that name no mode', () => {
+        expectFlashDescriptions({
+            0x04: 'Flash did not fire, return light not detected',
+            0x06: 'Flash did not fire, return light detected',
+            0x21: 'Flash fired, no flash function',
+            0x24: 'Flash did not fire, no flash function, return light not detected',
+            0x25: 'Flash fired, no flash function, return light not detected',
+            0x26: 'Flash did not fire, no flash function, return light detected',
+            0x27: 'Flash fired, no flash function, return light detected',
+            0x44: 'Flash did not fire, red-eye reduction mode, return light not detected',
+            0x46: 'Flash did not fire, red-eye reduction mode, return light detected',
+            0x60: 'Flash did not fire, no flash function, red-eye reduction mode',
+            0x61: 'Flash fired, no flash function, red-eye reduction mode',
+            0x64: 'Flash did not fire, no flash function, red-eye reduction mode, return light not detected',
+            0x65: 'Flash fired, no flash function, red-eye reduction mode, return light not detected',
+            0x66: 'Flash did not fire, no flash function, red-eye reduction mode, return light detected',
+            0x67: 'Flash fired, no flash function, red-eye reduction mode, return light detected'
+        });
+    });
+
+    it('should describe the combinations of the Flash fields with compulsory firing', () => {
+        expectFlashDescriptions({
+            0x0c: 'Flash did not fire, compulsory flash firing mode, return light not detected',
+            0x0e: 'Flash did not fire, compulsory flash firing mode, return light detected',
+            0x28: 'Flash did not fire, compulsory flash firing mode, no flash function',
+            0x29: 'Flash fired, compulsory flash mode, no flash function',
+            0x2c: 'Flash did not fire, compulsory flash firing mode, no flash function, return light not detected',
+            0x2d: 'Flash fired, compulsory flash mode, no flash function, return light not detected',
+            0x2e: 'Flash did not fire, compulsory flash firing mode, no flash function, return light detected',
+            0x2f: 'Flash fired, compulsory flash mode, no flash function, return light detected',
+            0x4c: 'Flash did not fire, compulsory flash firing mode, red-eye reduction mode, return light not detected',
+            0x4e: 'Flash did not fire, compulsory flash firing mode, red-eye reduction mode, return light detected',
+            0x68: 'Flash did not fire, compulsory flash firing mode, no flash function, red-eye reduction mode',
+            0x69: 'Flash fired, compulsory flash mode, no flash function, red-eye reduction mode',
+            0x6c: 'Flash did not fire, compulsory flash firing mode, no flash function, red-eye reduction mode, return light not detected',
+            0x6d: 'Flash fired, compulsory flash mode, no flash function, red-eye reduction mode, return light not detected',
+            0x6e: 'Flash did not fire, compulsory flash firing mode, no flash function, red-eye reduction mode, return light detected',
+            0x6f: 'Flash fired, compulsory flash mode, no flash function, red-eye reduction mode, return light detected'
+        });
+    });
+
+    it('should describe the combinations of the Flash fields with compulsory suppression', () => {
+        expectFlashDescriptions({
+            0x11: 'Flash fired, compulsory flash suppression mode',
+            0x15: 'Flash fired, compulsory flash suppression mode, return light not detected',
+            0x16: 'Flash did not fire, compulsory flash suppression mode, return light detected',
+            0x17: 'Flash fired, compulsory flash suppression mode, return light detected',
+            0x31: 'Flash fired, compulsory flash suppression mode, no flash function',
+            0x34: 'Flash did not fire, compulsory flash suppression mode, no flash function, return light not detected',
+            0x35: 'Flash fired, compulsory flash suppression mode, no flash function, return light not detected',
+            0x36: 'Flash did not fire, compulsory flash suppression mode, no flash function, return light detected',
+            0x37: 'Flash fired, compulsory flash suppression mode, no flash function, return light detected',
+            0x51: 'Flash fired, compulsory flash suppression mode, red-eye reduction mode',
+            0x54: 'Flash did not fire, compulsory flash suppression mode, red-eye reduction mode, return light not detected',
+            0x55: 'Flash fired, compulsory flash suppression mode, red-eye reduction mode, return light not detected',
+            0x56: 'Flash did not fire, compulsory flash suppression mode, red-eye reduction mode, return light detected',
+            0x57: 'Flash fired, compulsory flash suppression mode, red-eye reduction mode, return light detected',
+            0x70: 'Flash did not fire, compulsory flash suppression mode, no flash function, red-eye reduction mode',
+            0x71: 'Flash fired, compulsory flash suppression mode, no flash function, red-eye reduction mode',
+            0x74: 'Flash did not fire, compulsory flash suppression mode, no flash function, red-eye reduction mode, return light not detected',
+            0x75: 'Flash fired, compulsory flash suppression mode, no flash function, red-eye reduction mode, return light not detected',
+            0x76: 'Flash did not fire, compulsory flash suppression mode, no flash function, red-eye reduction mode, return light detected',
+            0x77: 'Flash fired, compulsory flash suppression mode, no flash function, red-eye reduction mode, return light detected'
+        });
+    });
+
+    it('should describe the combinations of the Flash fields with auto mode', () => {
+        expectFlashDescriptions({
+            0x1c: 'Flash did not fire, auto mode, return light not detected',
+            0x1e: 'Flash did not fire, auto mode, return light detected',
+            0x38: 'Flash did not fire, auto mode, no flash function',
+            0x39: 'Flash fired, auto mode, no flash function',
+            0x3c: 'Flash did not fire, auto mode, no flash function, return light not detected',
+            0x3d: 'Flash fired, auto mode, no flash function, return light not detected',
+            0x3e: 'Flash did not fire, auto mode, no flash function, return light detected',
+            0x3f: 'Flash fired, auto mode, no flash function, return light detected',
+            0x5c: 'Flash did not fire, auto mode, return light not detected, red-eye reduction mode',
+            0x5e: 'Flash did not fire, auto mode, return light detected, red-eye reduction mode',
+            0x78: 'Flash did not fire, auto mode, no flash function, red-eye reduction mode',
+            0x79: 'Flash fired, auto mode, no flash function, red-eye reduction mode',
+            0x7c: 'Flash did not fire, auto mode, no flash function, return light not detected, red-eye reduction mode',
+            0x7d: 'Flash fired, auto mode, no flash function, return light not detected, red-eye reduction mode',
+            0x7e: 'Flash did not fire, auto mode, no flash function, return light detected, red-eye reduction mode',
+            0x7f: 'Flash fired, auto mode, no flash function, return light detected, red-eye reduction mode'
+        });
+    });
+
+    it('should describe a Flash value with the reserved return light status as unknown', () => {
+        const reservedValues = [
+            0x02, 0x03, 0x0a, 0x0b, 0x12, 0x13, 0x1a, 0x1b,
+            0x22, 0x23, 0x2a, 0x2b, 0x32, 0x33, 0x3a, 0x3b,
+            0x42, 0x43, 0x4a, 0x4b, 0x52, 0x53, 0x5a, 0x5b,
+            0x62, 0x63, 0x6a, 0x6b, 0x72, 0x73, 0x7a, 0x7b
+        ];
+        for (const value of reservedValues) {
+            expect(TagNamesExifIfd[0x9209].description(value), `0x${value.toString(16)}`).to.equal('Unknown');
+        }
+    });
+
+    it('should describe a Flash value that is not a whole number from 0 to 127 as unknown', () => {
+        for (const value of [0x80, 0x89, 0x10009, -1, 9.5, NaN, [9], [9, 9], '9', '<faulty value>', undefined]) {
+            expect(TagNamesExifIfd[0x9209].description(value), JSON.stringify(value)).to.equal('Unknown');
+        }
     });
 
     it('should have tag FocalLength', () => {
@@ -305,6 +412,124 @@ describe('tag-names-exif-ifd', () => {
         expect(TagNamesExifIfd[0x9286].description(getCharacterArray('JIS\x00\x00\x00\x00\x00'))).to.equal('[JIS encoded text]');
         expect(TagNamesExifIfd[0x9286].description(getCharacterArray('UNICODE\x00'))).to.equal('[Unicode encoded text]');
         expect(TagNamesExifIfd[0x9286].description(getCharacterArray('\x00\x00\x00\x00\x00\x00\x00\x00'))).to.equal('[Undefined encoding]');
+    });
+
+    describe('LearningOptOutIn', () => {
+        const NOT_SPECIFIED = 'All / Individual usage is not specified';
+        const FIGURE_17_SETS = [3, 0, 2, 1, 1, 4, 0];
+        const FIGURE_17_DESCRIPTION = 'All / Individual usage is not specified: Unspecified; '
+            + 'Non-Generative AI/ML Training: Opt-in; '
+            + 'Input to Foundation Model (Trained AI/ML Model) (Purpose of inferring a result): Opt-out';
+
+        it('should have the tag name', () => {
+            expect(TagNamesExifIfd[0x9287].name).to.equal('LearningOptOutIn');
+        });
+
+        it('should describe the example of the specification the same in both byte orders', () => {
+            expect(describeSets(FIGURE_17_SETS, ByteOrder.BIG_ENDIAN)).to.equal(FIGURE_17_DESCRIPTION);
+            expect(describeSets(FIGURE_17_SETS, ByteOrder.LITTLE_ENDIAN)).to.equal(FIGURE_17_DESCRIPTION);
+        });
+
+        it('should read a value in the byte order it is given', () => {
+            expect(describeBytes(toBytes(FIGURE_17_SETS, ByteOrder.BIG_ENDIAN), ByteOrder.LITTLE_ENDIAN)).to.equal('Invalid');
+            expect(describeBytes(toBytes(FIGURE_17_SETS, ByteOrder.LITTLE_ENDIAN), ByteOrder.BIG_ENDIAN)).to.equal('Invalid');
+        });
+
+        it('should describe a single set', () => {
+            expect(describeSets([1, 0, 0])).to.equal('All / Individual usage is not specified: Opt-out');
+            expect(describeSets([1, 0, 1])).to.equal('All / Individual usage is not specified: Opt-in');
+        });
+
+        it('should describe every defined usage in file order', () => {
+            expect(describeSets([5, 0, 0, 3, 1, 2, 2, 1, 0, 4, 1])).to.equal(
+                'All / Individual usage is not specified: Opt-out; '
+                + 'Data Mining: Opt-in; '
+                + 'Generative AI/ML Training: Unspecified; '
+                + 'Non-Generative AI/ML Training: Opt-out; '
+                + 'Input to Foundation Model (Trained AI/ML Model) (Purpose of inferring a result): Opt-in'
+            );
+        });
+
+        it('should describe a reserved usage and a reserved intention as unknown in their places', () => {
+            expect(describeSets([3, 0, 3, 5, 1, 3, 0])).to.equal(`${NOT_SPECIFIED}: Unknown; Unknown: Opt-in; Data Mining: Opt-out`);
+        });
+
+        it('should accept two different reserved usages', () => {
+            expect(describeSets([3, 0, 2, 5, 1, 0xffff, 0])).to.equal(`${NOT_SPECIFIED}: Unspecified; Unknown: Opt-in; Unknown: Opt-out`);
+        });
+
+        it('should ignore bytes after the last set', () => {
+            expect(describeBytes([0, 1, 0, 0, 0, 1, 9, 9, 9])).to.equal(`${NOT_SPECIFIED}: Opt-in`);
+            expect(describeBytes([0, 1, 0, 0, 0, 1, 0, 0, 0, 1])).to.equal(`${NOT_SPECIFIED}: Opt-in`);
+        });
+
+        it('should be invalid without a set', () => {
+            expect(describeBytes([0, 0])).to.equal('Invalid');
+            expect(describeSets([0, 0, 0])).to.equal('Invalid');
+        });
+
+        it('should be invalid when it is too short for its number of sets', () => {
+            expect(describeBytes([0, 1])).to.equal('Invalid');
+            expect(describeBytes([0, 1, 0, 0, 0])).to.equal('Invalid');
+            expect(describeBytes(toBytes(FIGURE_17_SETS).slice(0, -1))).to.equal('Invalid');
+            expect(describeSets([0xffff, 0, 0])).to.equal('Invalid');
+        });
+
+        it('should be invalid when the usage of the first set is not 0', () => {
+            expect(describeSets([1, 1, 0])).to.equal('Invalid');
+            expect(describeSets([2, 1, 0, 0, 0])).to.equal('Invalid');
+            expect(describeSets([1, 0x0100, 0])).to.equal('Invalid');
+        });
+
+        it('should be invalid when a usage is repeated', () => {
+            expect(describeSets([2, 0, 0, 0, 1])).to.equal('Invalid');
+            expect(describeSets([3, 0, 2, 1, 1, 1, 1])).to.equal('Invalid');
+            expect(describeSets([4, 0, 2, 9, 1, 2, 0, 9, 0])).to.equal('Invalid');
+        });
+
+        it('should be invalid when the value is not an array of bytes', () => {
+            for (const value of [
+                7,
+                [],
+                [1],
+                '<faulty value>',
+                ['0', '1', '0', '0', '0', '0'],
+                [0, 1, 0, 0, 0, '0'],
+                [0, 1, 256, 256, 256, 256],
+                [0, 1, 0, 0, 0, -1],
+                [0, 1, 0, 0, 0, 0.5],
+                [[0, 1], [0, 0], [0, 0]]
+            ]) {
+                expect(describeBytes(value), JSON.stringify(value)).to.equal('Invalid');
+            }
+        });
+
+        for (const type of ['BYTE', 'SBYTE', 'UNDEFINED']) {
+            it(`should describe a value of type ${type}, whose items are the bytes of the sets`, () => {
+                expect(describeBytes([0, 1, 0, 0, 0, 1], ByteOrder.BIG_ENDIAN, type)).to.equal(`${NOT_SPECIFIED}: Opt-in`);
+            });
+        }
+
+        for (const type of ['SHORT', 'LONG', 'SSHORT', 'SLONG', 'FLOAT', 'DOUBLE', 'IFD']) {
+            it(`should be invalid for a value of type ${type}, whose items are not bytes`, () => {
+                expect(describeBytes([0, 1, 0, 0, 0, 1], ByteOrder.BIG_ENDIAN, type)).to.equal('Invalid');
+            });
+        }
+
+        function describeSets(shorts, byteOrder = ByteOrder.BIG_ENDIAN) {
+            return describeBytes(toBytes(shorts, byteOrder), byteOrder);
+        }
+
+        function toBytes(shorts, byteOrder = ByteOrder.BIG_ENDIAN) {
+            return shorts.flatMap((short) => {
+                const bigEndian = [short >> 8, short & 0xff];
+                return byteOrder === ByteOrder.LITTLE_ENDIAN ? bigEndian.reverse() : bigEndian;
+            });
+        }
+
+        function describeBytes(value, byteOrder = ByteOrder.BIG_ENDIAN, type = 'UNDEFINED') {
+            return TagNamesExifIfd[0x9287].description(value, byteOrder, Types.tagTypes[type]);
+        }
     });
 
     it('should have tag SubSecTime', () => {
@@ -548,6 +773,79 @@ describe('tag-names-exif-ifd', () => {
         expect(TagNamesExifIfd[0xa40c].description(4711)).to.equal('Unknown');
     });
 
+    it('should report correct name and description for DevelopmentType', () => {
+        expect(TagNamesExifIfd[0xa40d].name).to.equal('DevelopmentType');
+        expect(TagNamesExifIfd[0xa40d].description(0x0101)).to.equal(
+            'Development characteristic: For the sameness with the image at the time of capture; '
+            + 'Difference from factory default development: Not Different'
+        );
+        expect(TagNamesExifIfd[0xa40d].description(0x0202)).to.equal(
+            'Development characteristic: Not for the sameness with the image at the time of capture, but without extreme difference; '
+            + 'Difference from factory default development: Different'
+        );
+        expect(TagNamesExifIfd[0xa40d].description(0x0404)).to.equal(
+            'Development characteristic: To make the extreme difference to the image at the time of capture; '
+            + 'Difference from factory default development: unknown'
+        );
+        expect(TagNamesExifIfd[0xa40d].description(0x0104)).to.equal(
+            'Development characteristic: For the sameness with the image at the time of capture; '
+            + 'Difference from factory default development: unknown'
+        );
+    });
+
+    it('should describe one reserved index of DevelopmentType as unknown in its place', () => {
+        expect(TagNamesExifIfd[0xa40d].description(0x0301)).to.equal(
+            'Development characteristic: Unknown; Difference from factory default development: Not Different'
+        );
+        expect(TagNamesExifIfd[0xa40d].description(0x0004)).to.equal(
+            'Development characteristic: Unknown; Difference from factory default development: unknown'
+        );
+        expect(TagNamesExifIfd[0xa40d].description(0x0103)).to.equal(
+            'Development characteristic: For the sameness with the image at the time of capture; '
+            + 'Difference from factory default development: Unknown'
+        );
+    });
+
+    it('should describe a DevelopmentType with two reserved indexes or of another type as unknown', () => {
+        for (const value of [0, 0x0303, [0x0101], '257', 0x10101, 257.5, '<faulty value>']) {
+            expect(TagNamesExifIfd[0xa40d].description(value), JSON.stringify(value)).to.equal('Unknown');
+        }
+    });
+
+    it('should have tag DevelopmentTypeDescription', () => {
+        expect(TagNamesExifIfd[0xa40e]).to.equal('DevelopmentTypeDescription');
+    });
+
+    it('should report correct name and description for DistortionCorrection', () => {
+        expect(TagNamesExifIfd[0xa40f].name).to.equal('DistortionCorrection');
+        expect(TagNamesExifIfd[0xa40f].description(0)).to.equal('Not applied');
+        expect(TagNamesExifIfd[0xa40f].description(1)).to.equal('Applied');
+        expect(TagNamesExifIfd[0xa40f].description(2)).to.equal('Unknown');
+    });
+
+    it('should report correct name and description for ChromaticAberrationCorrection', () => {
+        expect(TagNamesExifIfd[0xa410].name).to.equal('ChromaticAberrationCorrection');
+        expect(TagNamesExifIfd[0xa410].description(0)).to.equal('Not applied');
+        expect(TagNamesExifIfd[0xa410].description(1)).to.equal('Applied');
+        expect(TagNamesExifIfd[0xa410].description(2)).to.equal('Unknown');
+    });
+
+    it('should report correct name and description for ShadingCorrection', () => {
+        expect(TagNamesExifIfd[0xa411].name).to.equal('ShadingCorrection');
+        expect(TagNamesExifIfd[0xa411].description(0)).to.equal('Not applied');
+        expect(TagNamesExifIfd[0xa411].description(1)).to.equal('Applied');
+        expect(TagNamesExifIfd[0xa411].description(2)).to.equal('Unknown');
+    });
+
+    it('should report correct name and description for NoiseReduction', () => {
+        expect(TagNamesExifIfd[0xa412].name).to.equal('NoiseReduction');
+        expect(TagNamesExifIfd[0xa412].description(0)).to.equal('Not Applied');
+        expect(TagNamesExifIfd[0xa412].description(1)).to.equal('Low strength noise reduction');
+        expect(TagNamesExifIfd[0xa412].description(2)).to.equal('Normal strength noise reduction');
+        expect(TagNamesExifIfd[0xa412].description(3)).to.equal('High strength noise reduction');
+        expect(TagNamesExifIfd[0xa412].description(4)).to.equal('Unknown');
+    });
+
     it('should have tag ImageUniqueID', () => {
         expect(TagNamesExifIfd[0xa420]).to.equal('ImageUniqueID');
     });
@@ -570,12 +868,20 @@ describe('tag-names-exif-ifd', () => {
         expect(TagNamesExifIfd[0xa432].description([[4183519, 1048501], [4183519, 1048501], [9, 5], [9, 5]])).to.equal('3.99 mm f/1.8');
         expect(TagNamesExifIfd[0xa432].description([[50, 1], [50, 1], [14, 10], [14, 10]])).to.equal('50 mm f/1.4');
         expect(TagNamesExifIfd[0xa432].description([[50, 1], [500, 10], [14, 10], [14, 10]])).to.equal('50 mm f/1.4');
-        expect(TagNamesExifIfd[0xa432].description([[24, 1], [70, 1], [0, 0], [28, 10]])).to.equal('24-70 mm f/2.8');
-        expect(TagNamesExifIfd[0xa432].description([[24, 1], [70, 1], [28, 10], [0, 0]])).to.equal('24-70 mm f/2.8');
+        expect(TagNamesExifIfd[0xa432].description([[24, 1], [70, 1], [0, 0], [28, 10]])).to.equal('24-70 mm f/?-2.8');
+        expect(TagNamesExifIfd[0xa432].description([[24, 1], [70, 1], [28, 10], [0, 0]])).to.equal('24-70 mm f/2.8-?');
         expect(TagNamesExifIfd[0xa432].description([[50, 1], [0, 1], [14, 10], [14, 10]])).to.equal('50 mm f/1.4');
         expect(TagNamesExifIfd[0xa432].description([[18, 1], [55, 1], [35, 10], [0, 1]])).to.equal('18-55 mm f/3.5');
         expect(TagNamesExifIfd[0xa432].description([[700, 10], [2000, 10], [4, 1], [40, 10]])).to.equal('70-200 mm f/4');
         expect(TagNamesExifIfd[0xa432].description([[2800, 100], [2800, 100], [392, 256], [421, 256]])).to.equal('28 mm f/1.53125-1.64453');
+        expect(TagNamesExifIfd[0xa432].description([[18, 1], [55, 1], [0, 0], [56, 10]])).to.equal('18-55 mm f/?-5.6');
+        expect(TagNamesExifIfd[0xa432].description([[18, 1], [55, 1], [35, 10], [0, 0]])).to.equal('18-55 mm f/3.5-?');
+        expect(TagNamesExifIfd[0xa432].description([[18, 1], [55, 1], [0, 0], [0, 1]])).to.equal('18-55 mm f/?');
+        expect(TagNamesExifIfd[0xa432].description([[50, 1], [50, 1], [0, 0], [14, 10]])).to.equal('50 mm f/1.4');
+        expect(TagNamesExifIfd[0xa432].description([[50, 1], [50, 1], [14, 10], [0, 0]])).to.equal('50 mm f/1.4');
+        expect(TagNamesExifIfd[0xa432].description([[50, 1], [0, 1], [0, 0], [14, 10]])).to.equal('50 mm f/1.4');
+        expect(TagNamesExifIfd[0xa432].description([[50, 1], [50, 1], [0, 0], [0, 1]])).to.equal('50 mm f/0');
+        expect(TagNamesExifIfd[0xa432].description([[50, 1], [50, 1], [0, 0], [0, 0]])).to.equal('50 mm f/?');
     });
 
     it('should have tag LensMake', () => {
@@ -588,6 +894,34 @@ describe('tag-names-exif-ifd', () => {
 
     it('should have tag LensSerialNumber', () => {
         expect(TagNamesExifIfd[0xa435]).to.equal('LensSerialNumber');
+    });
+
+    it('should have tag ImageTitle', () => {
+        expect(TagNamesExifIfd[0xa436]).to.equal('ImageTitle');
+    });
+
+    it('should have tag Photographer', () => {
+        expect(TagNamesExifIfd[0xa437]).to.equal('Photographer');
+    });
+
+    it('should have tag ImageEditor', () => {
+        expect(TagNamesExifIfd[0xa438]).to.equal('ImageEditor');
+    });
+
+    it('should have tag CameraFirmware', () => {
+        expect(TagNamesExifIfd[0xa439]).to.equal('CameraFirmware');
+    });
+
+    it('should have tag RAWDevelopingSoftware', () => {
+        expect(TagNamesExifIfd[0xa43a]).to.equal('RAWDevelopingSoftware');
+    });
+
+    it('should have tag ImageEditingSoftware', () => {
+        expect(TagNamesExifIfd[0xa43b]).to.equal('ImageEditingSoftware');
+    });
+
+    it('should have tag MetadataEditingSoftware', () => {
+        expect(TagNamesExifIfd[0xa43c]).to.equal('MetadataEditingSoftware');
     });
 
     it('should have tag CompositeImage', () => {
@@ -674,4 +1008,10 @@ describe('tag-names-exif-ifd', () => {
     it('should have tag MoireFilter', () => {
         expect(TagNamesExifIfd[0xfe58]).to.equal('MoireFilter');
     });
+
+    function expectFlashDescriptions(descriptions) {
+        for (const value of Object.keys(descriptions)) {
+            expect(TagNamesExifIfd[0x9209].description(Number(value)), `0x${Number(value).toString(16)}`).to.equal(descriptions[value]);
+        }
+    }
 });

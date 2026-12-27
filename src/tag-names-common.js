@@ -197,6 +197,26 @@ export function getLightSourceDescription(value) {
         return 'D50';
     } else if (value === 24) {
         return 'ISO studio tungsten';
+    } else if (value === 25) {
+        return 'Daylight light source (D 5700 – 7100K)';
+    } else if (value === 26) {
+        return 'Day white light source (N 4600 – 5500K)';
+    } else if (value === 27) {
+        return 'Cool white light source (W 3800 – 4500K)';
+    } else if (value === 28) {
+        return 'White light source (WW 3250 – 3800K)';
+    } else if (value === 29) {
+        return 'Warm white light source (L 2600 – 3250K)';
+    } else if (value === 30) {
+        return 'Daylight LED (D 5700 – 7100K)';
+    } else if (value === 31) {
+        return 'Day white LED (N 4600 – 5500K)';
+    } else if (value === 32) {
+        return 'Cool white LED (W 3800 – 4500K)';
+    } else if (value === 33) {
+        return 'White LED (WW 3250 – 3800K)';
+    } else if (value === 34) {
+        return 'Warm white LED (L 2600 – 3250K)';
     } else if (value === 255) {
         return 'Other light source';
     }
