@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The `Altitude` value in the `gps` group is negative if `GPSAltitudeRef` is
+  `3`, which Exif 3.0 added for an altitude below sea level. `GPSAltitudeRef`
+  values `2` and `3` are described instead of being `Unknown`.
+
 ## [4.60.0] - 2026-12-27
 
 ### Added

@@ -46,6 +46,10 @@ export function getGPSAltitudeRefDescription(value) {
         return 'Sea level';
     } else if (value === 1) {
         return 'Sea level reference (negative value)';
+    } else if (value === 2) {
+        return 'Positive sea level value (at or above sea level reference)';
+    } else if (value === 3) {
+        return 'Negative sea level value (below sea level reference)';
     }
     return 'Unknown';
 }

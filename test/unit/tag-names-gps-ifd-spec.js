@@ -87,6 +87,8 @@ describe('tag-names-gps-ifd', () => {
         expect(TagNamesGpsIfd[0x0005].name).to.equal('GPSAltitudeRef');
         expect(TagNamesGpsIfd[0x0005].description(0)).to.equal('Sea level');
         expect(TagNamesGpsIfd[0x0005].description(1)).to.equal('Sea level reference (negative value)');
+        expect(TagNamesGpsIfd[0x0005].description(2)).to.equal('Positive sea level value (at or above sea level reference)');
+        expect(TagNamesGpsIfd[0x0005].description(3)).to.equal('Negative sea level value (below sea level reference)');
         expect(TagNamesGpsIfd[0x0005].description(4711)).to.equal('Unknown');
     });
 
