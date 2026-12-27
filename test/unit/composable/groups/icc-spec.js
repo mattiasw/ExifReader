@@ -140,8 +140,52 @@ describe('composable/groups/icc', () => {
             expect(isSuppressed({}, [{kind: 'icc', chunks: [{}]}])).to.equal(false);
         });
 
-        function isSuppressed(block, finderBlocks) {
-            return icc.suppressions[0].isSuppressed(block, finderBlocks, getContext());
+        it('should scan the finder blocks once per context, however many carried profiles ask', () => {
+            for (const [lastBlock, verdict] of [[{kind: 'phys'}, false], [{kind: 'icc', chunks: [{}]}, true]]) {
+                const ctx = getContext();
+                const {finderBlocks, getVisits} = getCountedBlocks([...new Array(39).fill({kind: 'phys'}), lastBlock]);
+
+                for (let i = 0; i < 50; i++) {
+                    expect(isSuppressed({carried: 'rawProfile'}, finderBlocks, ctx)).to.equal(verdict);
+                }
+
+                expect(getVisits()).to.equal(40);
+            }
+        });
+
+        it('should decide anew for each context', () => {
+            const withData = [{kind: 'icc', chunks: [{}]}];
+            const withoutData = [{kind: 'phys'}];
+
+            expect(isSuppressed({carried: 'main'}, withData, getContext())).to.equal(true);
+            expect(isSuppressed({carried: 'main'}, withoutData, getContext())).to.equal(false);
+            expect(isSuppressed({carried: 'main'}, withData, getContext())).to.equal(true);
+        });
+
+        it('should neither use nor keep a verdict for a block that is not carried', () => {
+            const finderBlocks = [{kind: 'icc', chunks: [{}]}];
+            const ctx = getContext();
+
+            expect(isSuppressed({}, finderBlocks, ctx)).to.equal(false);
+            expect(ctx.hasFinderIcc).to.equal(undefined);
+            expect(isSuppressed({carried: 'main'}, finderBlocks, ctx)).to.equal(true);
+            expect(isSuppressed({}, finderBlocks, ctx)).to.equal(false);
+        });
+
+        function isSuppressed(block, finderBlocks, ctx = getContext()) {
+            return icc.suppressions[0].isSuppressed(block, finderBlocks, ctx);
+        }
+
+        function getCountedBlocks(blocks) {
+            let visits = 0;
+            const finderBlocks = blocks.map((block) => ({
+                get kind() {
+                    visits++;
+                    return block.kind;
+                },
+                chunks: block.chunks,
+            }));
+            return {finderBlocks, getVisits: () => visits};
         }
     });
 

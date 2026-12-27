@@ -91,16 +91,28 @@ function isString(item) {
 }
 
 /**
- * Looks a tag value up in a table of descriptions, own properties only, so a
- * value such as 'constructor' or ['__proto__'] does not find a member of
- * Object.prototype.
+ * Describes a tag value by a table of descriptions.
  * @param {Object} table Descriptions keyed by tag value.
  * @param {*} value The tag value, used as a property key.
  * @returns {string} The description, or 'Unknown' when the value is not a key.
  */
 export function getTableDescription(table, value) {
+    const description = findTableDescription(table, value);
+    return description === undefined ? 'Unknown' : description;
+}
+
+/**
+ * Looks a tag value up in a table of descriptions, own properties only, so a
+ * value such as 'constructor' or ['__proto__'] does not find a member of
+ * Object.prototype.
+ * @param {Object} table Descriptions keyed by tag value.
+ * @param {*} value The tag value, used as a property key.
+ * @returns {string|undefined} The description, or undefined when the value is
+ *     not a key.
+ */
+export function findTableDescription(table, value) {
     const key = String(value);
-    return Object.prototype.hasOwnProperty.call(table, key) ? table[key] : 'Unknown';
+    return Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined;
 }
 
 /**

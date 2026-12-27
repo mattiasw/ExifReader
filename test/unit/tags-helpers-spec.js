@@ -766,6 +766,123 @@ describe('tags-helpers', () => {
         });
     });
 
+    it('should describe a RATIONAL tag whose description function throws by its value and not its quotient', () => {
+        restoreTagNames = swapProperties(TagNames, {
+            '0th': {
+                0x4711: {
+                    name: 'MyRationalTag',
+                    description() {
+                        throw new Error();
+                    }
+                }
+            }
+        });
+        // Field count + offsetted RATIONAL field + offset to next IFD + value 9/2 at offset 0x12.
+        const dataView = getDataView('\x00\x01' + '\x47\x11\x00\x05\x00\x00\x00\x01\x00\x00\x00\x12' + '\x00\x00\x00\x00' + '\x00\x00\x00\x09\x00\x00\x00\x02');
+        const tags = readIfd(dataView, '0th', 0, 0, ByteOrder.BIG_ENDIAN);
+        expect(tags['MyRationalTag'].description).to.equal('9, 2');
+    });
+
+    describe('the byte order and the type given to a description function', () => {
+        for (const byteOrder of [ByteOrder.LITTLE_ENDIAN, ByteOrder.BIG_ENDIAN]) {
+            const orderName = byteOrder === ByteOrder.LITTLE_ENDIAN ? 'little endian' : 'big endian';
+
+            it(`should be those of the field, ${orderName}`, () => {
+                expect(getDescriptionCalls(byteOrder, 1, 0x42)).to.deep.equal([[0x42, byteOrder, 4]]);
+            });
+
+            it(`should be those of the field for a value past the data, ${orderName}`, () => {
+                expect(getDescriptionCalls(byteOrder, 8, 0x1000)).to.deep.equal([['<faulty value>', byteOrder, 4]]);
+            });
+
+            it(`should describe the same LearningOptOutIn sets the same way, ${orderName}`, () => {
+                const sets = [3, 0, 2, 1, 1, 4, 0].map((short) => toBytes(short, 2, byteOrder)).join('');
+                const tags = readIfd(getDataView(getIfd(0x9287, 7, sets.length, 18, byteOrder) + sets), 'exif', 0, 0, byteOrder);
+
+                expect(tags.LearningOptOutIn.value).to.deep.equal(Array.from(sets).map((character) => character.charCodeAt(0)));
+                expect(tags.LearningOptOutIn.description).to.equal(
+                    'All / Individual usage is not specified: Unspecified; '
+                    + 'Non-Generative AI/ML Training: Opt-in; '
+                    + 'Input to Foundation Model (Trained AI/ML Model) (Purpose of inferring a result): Opt-out'
+                );
+            });
+        }
+
+        it('should not describe the items of a LearningOptOutIn of type SHORT as bytes', () => {
+            const items = [0, 1, 0, 0, 0, 1];
+            const data = items.map((item) => toBytes(item, 2, ByteOrder.BIG_ENDIAN)).join('');
+            const ifd = getIfd(0x9287, 3, items.length, 18, ByteOrder.BIG_ENDIAN);
+            const tags = readIfd(getDataView(ifd + data), 'exif', 0, 0, ByteOrder.BIG_ENDIAN);
+
+            expect(tags.LearningOptOutIn.value).to.deep.equal(items);
+            expect(tags.LearningOptOutIn.description).to.equal('Invalid');
+        });
+
+        function getDescriptionCalls(byteOrder, longCount, slotValue) {
+            const calls = [];
+            restoreTagNames = swapProperties(TagNames, {
+                '0th': {
+                    0x4711: {
+                        name: 'MyLongTag',
+                        description(...args) {
+                            calls.push(args);
+                            return '';
+                        }
+                    }
+                }
+            });
+            readIfd(getDataView(getIfd(0x4711, 4, longCount, slotValue, byteOrder)), '0th', 0, 0, byteOrder);
+            return calls;
+        }
+
+        // An IFD of one field and the offset to the next IFD, 18 bytes.
+        function getIfd(tagCode, tagType, tagCount, slotValue, byteOrder) {
+            return toBytes(1, 2, byteOrder)
+                + toBytes(tagCode, 2, byteOrder) + toBytes(tagType, 2, byteOrder)
+                + toBytes(tagCount, 4, byteOrder) + toBytes(slotValue, 4, byteOrder)
+                + toBytes(0, 4, byteOrder);
+        }
+
+        function toBytes(number, byteCount, byteOrder) {
+            const bigEndian = getByteStringFromNumber(number, byteCount);
+            return byteOrder === ByteOrder.LITTLE_ENDIAN ? Array.from(bigEndian).reverse().join('') : bigEndian;
+        }
+    });
+
+    describe('a tag with a description function that returns undefined', () => {
+        function readDescriptions(tagType, tagCount, valueBytes) {
+            const dataView = getDataView(
+                '\x00\x01' // Number of fields.
+                + '\x47\x11'
+                + getByteStringFromNumber(tagType, 2)
+                + getByteStringFromNumber(tagCount, 4)
+                + (valueBytes.length > 4 ? '\x00\x00\x00\x12' : valueBytes.padEnd(4, '\x00'))
+                + '\x00\x00\x00\x00' // Offset to next IFD.
+                + (valueBytes.length > 4 ? valueBytes : '')
+            );
+            restoreTagNames = swapProperties(TagNames, {
+                '0th': {0x4711: {name: 'MyTag', description: () => undefined}},
+                '1st': {0x4711: 'MyTag'}
+            });
+            return ['0th', '1st'].map((ifdType) => readIfd(dataView, ifdType, 0, 0, ByteOrder.BIG_ENDIAN).MyTag.description);
+        }
+
+        const cases = [
+            {name: 'a SHORT', type: 3, count: 1, bytes: '\x00\x42', description: '66'},
+            {name: 'several SHORTs', type: 3, count: 2, bytes: '\x00\x42\x00\x43', description: '66, 67'},
+            {name: 'an ASCII text', type: 2, count: 4, bytes: 'R99\x00', description: 'R99'},
+            {name: 'a RATIONAL', type: 5, count: 1, bytes: '\x00\x00\x00\x09\x00\x00\x00\x02', description: '4.5'},
+            {name: 'a RATIONAL with a zero denominator', type: 5, count: 1, bytes: '\x00\x00\x00\x09\x00\x00\x00\x00', description: 'n/d'},
+            {name: 'an SRATIONAL', type: 10, count: 1, bytes: '\xff\xff\xff\xf7\x00\x00\x00\x02', description: '-4.5'},
+            {name: 'a value past the data', type: 3, count: 1000, bytes: '\x00\x00\x00\x00\x00', description: '<faulty value>'}
+        ];
+        for (const {name, type, count, bytes, description} of cases) {
+            it(`should describe ${name} like a tag the dictionary lists by name only`, () => {
+                expect(readDescriptions(type, count, bytes)).to.deep.equal([description, description]);
+            });
+        }
+    });
+
     it('should describe an encoded-string tag with a faulty offset as the faulty value', () => {
         const dataView = getDataView(
             '\x00\x01' // Number of fields.

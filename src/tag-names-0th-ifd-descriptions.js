@@ -3,7 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 import {joinMapped} from './utils.js';
-import {getTableDescription, isArrayWithoutCharacterCodes, getStringsText} from './tag-names-utils.js';
+import {findTableDescription, getTableDescription, isArrayWithoutCharacterCodes, getStringsText} from './tag-names-utils.js';
 
 export function getSubfileTypeDescription(value) {
     return getTableDescription({
@@ -28,10 +28,24 @@ export function getOldSubfileTypeDescription(value) {
     }, value);
 }
 
+export function getCompressionDescription(value) {
+    return findTableDescription({
+        1: 'Uncompressed',
+        6: 'JPEG compression (thumbnails only)'
+    }, value);
+}
+
+export function getPhotometricInterpretationDescription(value) {
+    return findTableDescription({
+        2: 'RGB',
+        6: 'YCbCr'
+    }, value);
+}
+
 export function getThresholdingDescription(value) {
     return getTableDescription({
         1: 'No dithering or halftoning',
-        2: 'Ordered dither or halfton',
+        2: 'Ordered dither or halftone',
         3: 'Randomized dither'
     }, value);
 }
@@ -69,6 +83,13 @@ export function getOrientationDescription(value) {
         return 'left-bottom';
     }
     return 'Undefined';
+}
+
+export function getPlanarConfigurationDescription(value) {
+    return findTableDescription({
+        1: 'Chunky format',
+        2: 'Planar format'
+    }, value);
 }
 
 export function getXPositionDescription(value) {
@@ -121,6 +142,13 @@ export function getSampleFormatDescription(value) {
 
 export function getYCbCrCoefficientsDescription(values) {
     return values.map((value) => '' + value[0] / value[1]).join('/');
+}
+
+export function getYCbCrSubSamplingDescription(value) {
+    return findTableDescription({
+        '2,1': 'YCbCr4:2:2',
+        '2,2': 'YCbCr4:2:0'
+    }, value);
 }
 
 export function getYCbCrPositioningDescription(value) {

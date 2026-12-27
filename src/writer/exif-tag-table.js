@@ -11,6 +11,8 @@
 // Such a tag is N when it describes how a TIFF stores its image data or points
 // at data the writer does not carry, J when a JPEG carries its payload in a
 // marker segment, else O.
+// The tags that Exif 3.0 and 3.1 add come from CIPA DC-008-2026, their level
+// from its Table 18.
 // DEFAULT_FROM_SOF: the value comes from the JPEG SOF segment.
 // DEFAULT_COMPUTED: the writer computes the value (an offset or a length).
 
@@ -208,6 +210,7 @@ const tags = [
     {id: 0x9214, ifd: 'exif', name: 'SubjectArea', type: 'SHORT', count: 'any', level: 'O'}, // DC-008 count: 2 or 3 or 4
     {id: 0x927c, ifd: 'exif', name: 'MakerNote', type: 'UNDEFINED', count: 'any', level: 'O'},
     {id: 0x9286, ifd: 'exif', name: 'UserComment', type: 'UNDEFINED', count: 'any', level: 'O'},
+    {id: 0x9287, ifd: 'exif', name: 'LearningOptOutIn', type: 'UNDEFINED', count: 'any', level: 'O'},
     {id: 0x9290, ifd: 'exif', name: 'SubSecTime', type: 'ASCII', count: 'any', level: 'O'},
     {id: 0x9291, ifd: 'exif', name: 'SubSecTimeOriginal', type: 'ASCII', count: 'any', level: 'O'},
     {id: 0x9292, ifd: 'exif', name: 'SubSecTimeDigitized', type: 'ASCII', count: 'any', level: 'O'},
@@ -247,6 +250,12 @@ const tags = [
     {id: 0xa40a, ifd: 'exif', name: 'Sharpness', type: 'SHORT', count: 1, level: 'O'},
     {id: 0xa40b, ifd: 'exif', name: 'DeviceSettingDescription', type: 'UNDEFINED', count: 'any', level: 'O'},
     {id: 0xa40c, ifd: 'exif', name: 'SubjectDistanceRange', type: 'SHORT', count: 1, level: 'O'},
+    {id: 0xa40d, ifd: 'exif', name: 'DevelopmentType', type: 'SHORT', count: 1, level: 'O'},
+    {id: 0xa40e, ifd: 'exif', name: 'DevelopmentTypeDescription', type: 'UTF8', count: 'any', level: 'O'},
+    {id: 0xa40f, ifd: 'exif', name: 'DistortionCorrection', type: 'SHORT', count: 1, level: 'O'},
+    {id: 0xa410, ifd: 'exif', name: 'ChromaticAberrationCorrection', type: 'SHORT', count: 1, level: 'O'},
+    {id: 0xa411, ifd: 'exif', name: 'ShadingCorrection', type: 'SHORT', count: 1, level: 'O'},
+    {id: 0xa412, ifd: 'exif', name: 'NoiseReduction', type: 'SHORT', count: 1, level: 'O'},
     {id: 0xa420, ifd: 'exif', name: 'ImageUniqueID', type: 'ASCII', count: 33, level: 'O'},
     {id: 0xa430, ifd: 'exif', name: 'CameraOwnerName', type: 'ASCII', count: 'any', level: 'O'},
     {id: 0xa431, ifd: 'exif', name: 'BodySerialNumber', type: 'ASCII', count: 'any', level: 'O'},
@@ -254,6 +263,13 @@ const tags = [
     {id: 0xa433, ifd: 'exif', name: 'LensMake', type: 'ASCII', count: 'any', level: 'O'},
     {id: 0xa434, ifd: 'exif', name: 'LensModel', type: 'ASCII', count: 'any', level: 'O'},
     {id: 0xa435, ifd: 'exif', name: 'LensSerialNumber', type: 'ASCII', count: 'any', level: 'O'},
+    {id: 0xa436, ifd: 'exif', name: 'ImageTitle', type: ['ASCII', 'UTF8'], count: 'any', level: 'O'},
+    {id: 0xa437, ifd: 'exif', name: 'Photographer', type: ['ASCII', 'UTF8'], count: 'any', level: 'O'},
+    {id: 0xa438, ifd: 'exif', name: 'ImageEditor', type: ['ASCII', 'UTF8'], count: 'any', level: 'O'},
+    {id: 0xa439, ifd: 'exif', name: 'CameraFirmware', type: ['ASCII', 'UTF8'], count: 'any', level: 'O'},
+    {id: 0xa43a, ifd: 'exif', name: 'RAWDevelopingSoftware', type: ['ASCII', 'UTF8'], count: 'any', level: 'O'},
+    {id: 0xa43b, ifd: 'exif', name: 'ImageEditingSoftware', type: ['ASCII', 'UTF8'], count: 'any', level: 'O'},
+    {id: 0xa43c, ifd: 'exif', name: 'MetadataEditingSoftware', type: ['ASCII', 'UTF8'], count: 'any', level: 'O'},
     {id: 0xa460, ifd: 'exif', name: 'CompositeImage', type: 'SHORT', count: 1, level: 'R'},
     {id: 0xa461, ifd: 'exif', name: 'SourceImageNumberOfCompositeImage', type: 'SHORT', count: 2, level: 'O'},
     {id: 0xa462, ifd: 'exif', name: 'SourceExposureTimesOfCompositeImage', type: 'UNDEFINED', count: 'any', level: 'O'},

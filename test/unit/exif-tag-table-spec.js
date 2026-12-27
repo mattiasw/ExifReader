@@ -168,6 +168,10 @@ describe('exif-tag-table', () => {
         expect(summary(IFD_TYPE_EXIF, 0x9000)).to.deep.equal(['UNDEFINED', 4, 'M']);
         expect(summary(IFD_TYPE_EXIF, 0xa407)).to.deep.equal(['SHORT', 1, 'O']);
         expect(summary(IFD_TYPE_EXIF, 0x9214)).to.deep.equal(['SHORT', 'any', 'O']);
+        expect(summary(IFD_TYPE_EXIF, 0x9287)).to.deep.equal(['UNDEFINED', 'any', 'O']);
+        expect(summary(IFD_TYPE_EXIF, 0xa40d)).to.deep.equal(['SHORT', 1, 'O']);
+        expect(summary(IFD_TYPE_EXIF, 0xa40e)).to.deep.equal(['UTF8', 'any', 'O']);
+        expect(summary(IFD_TYPE_EXIF, 0xa436)).to.deep.equal([['ASCII', 'UTF8'], 'any', 'O']);
         expect(summary(IFD_TYPE_GPS, 0x0000)).to.deep.equal(['BYTE', 4, 'M']);
         expect(summary(IFD_TYPE_GPS, 0x0005)).to.deep.equal(['BYTE', 1, 'O']);
         expect(summary(IFD_TYPE_INTEROPERABILITY, 0x0001)).to.deep.equal(['ASCII', 'any', 'O']);

@@ -2,7 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-import {getTableDescription} from './tag-names-utils.js';
+import Types, {getShortAt} from './types.js';
+import {findTableDescription, getTableDescription} from './tag-names-utils.js';
 
 export function getOECFDescription() {
     return '[Raw OECF table data]';
@@ -36,66 +37,35 @@ export function getSubjectDistanceDescription(value) {
 }
 
 export function getFlashDescription(value) {
-    if (value === 0x00) {
-        return 'Flash did not fire';
-    } else if (value === 0x01) {
-        return 'Flash fired';
-    } else if (value === 0x05) {
-        return 'Strobe return light not detected';
-    } else if (value === 0x07) {
-        return 'Strobe return light detected';
-    } else if (value === 0x08) {
-        return 'Flash did not fire, compulsory flash firing mode';
-    } else if (value === 0x09) {
-        return 'Flash fired, compulsory flash mode';
-    } else if (value === 0x0d) {
-        return 'Flash fired, compulsory flash mode, return light not detected';
-    } else if (value === 0x0f) {
-        return 'Flash fired, compulsory flash mode, return light detected';
-    } else if (value === 0x10) {
-        return 'Flash did not fire, compulsory flash mode';
-    } else if (value === 0x14) {
-        return 'Flash did not fire, compulsory flash mode, return light not detected';
-    } else if (value === 0x18) {
-        return 'Flash did not fire, auto mode';
-    } else if (value === 0x19) {
-        return 'Flash fired, auto mode';
-    } else if (value === 0x1d) {
-        return 'Flash fired, auto mode, return light not detected';
-    } else if (value === 0x1f) {
-        return 'Flash fired, auto mode, return light detected';
-    } else if (value === 0x20) {
-        return 'No flash function';
-    } else if (value === 0x30) {
-        return 'Flash did not fire, compulsory flash mode, no flash function';
-    } else if (value === 0x40) {
-        return 'Flash did not fire, red-eye reduction mode';
-    } else if (value === 0x41) {
-        return 'Flash fired, red-eye reduction mode';
-    } else if (value === 0x45) {
-        return 'Flash fired, red-eye reduction mode, return light not detected';
-    } else if (value === 0x47) {
-        return 'Flash fired, red-eye reduction mode, return light detected';
-    } else if (value === 0x48) {
-        return 'Flash did not fire, compulsory flash firing mode, red-eye reduction mode';
-    } else if (value === 0x49) {
-        return 'Flash fired, compulsory flash mode, red-eye reduction mode';
-    } else if (value === 0x4d) {
-        return 'Flash fired, compulsory flash mode, red-eye reduction mode, return light not detected';
-    } else if (value === 0x4f) {
-        return 'Flash fired, compulsory flash mode, red-eye reduction mode, return light detected';
-    } else if (value === 0x50) {
-        return 'Flash did not fire, compulsory flash mode, red-eye reduction mode';
-    } else if (value === 0x58) {
-        return 'Flash did not fire, auto mode, red-eye reduction mode';
-    } else if (value === 0x59) {
-        return 'Flash fired, auto mode, red-eye reduction mode';
-    } else if (value === 0x5d) {
-        return 'Flash fired, auto mode, return light not detected, red-eye reduction mode';
-    } else if (value === 0x5f) {
-        return 'Flash fired, auto mode, return light detected, red-eye reduction mode';
+    const returnLight = value & 0x06;
+    // Bitwise operators convert their operand, so [9] and '9' are rejected here.
+    if ((value & 0x7f) !== value || returnLight === 0x02) {
+        return 'Unknown';
     }
-    return 'Unknown';
+    if (value === 0x05) {
+        return 'Strobe return light not detected';
+    }
+    if (value === 0x07) {
+        return 'Strobe return light detected';
+    }
+    if (value === 0x20) {
+        return 'No flash function';
+    }
+
+    const fired = value & 0x01;
+    const mode = value & 0x18;
+    const modeText = {
+        0x08: fired ? 'compulsory flash mode' : 'compulsory flash firing mode',
+        0x10: 'compulsory flash suppression mode',
+        0x18: 'auto mode'
+    }[mode];
+    const returnLightText = {0x04: 'return light not detected', 0x06: 'return light detected'}[returnLight];
+    const redEyeText = value & 0x40 && 'red-eye reduction mode';
+
+    return [fired ? 'Flash fired' : 'Flash did not fire', modeText, value & 0x20 && 'no flash function']
+        .concat(mode === 0x18 ? [returnLightText, redEyeText] : [redEyeText, returnLightText])
+        .filter(Boolean)
+        .join(', ');
 }
 
 export function getSecurityClassificationDescription(value) {
@@ -121,6 +91,51 @@ export function getSubjectAreaDescription(value) {
 
 export function getMakerNoteDescription() {
     return '[Raw maker note data]';
+}
+
+export function getLearningOptOutInDescription(value, byteOrder, tagType) {
+    // The items of a wider type are not the bytes in the file, also when each is
+    // small enough to look like one.
+    if (Types.typeSizes[tagType] !== 1 || !Array.isArray(value) || value.length < 2 || !value.every(isByte)) {
+        return 'Invalid';
+    }
+
+    // DC-008-2026 Figure 16 gives these numbers the type SHORT, so they have
+    // the byte order of the TIFF header.
+    const dataView = new DataView(new Uint8Array(value).buffer);
+    const setCount = getShortAt(dataView, 0, byteOrder);
+    if (setCount === 0 || value.length < 2 + 4 * setCount) {
+        return 'Invalid';
+    }
+
+    const usageTexts = {
+        0: 'All / Individual usage is not specified',
+        1: 'Non-Generative AI/ML Training',
+        2: 'Generative AI/ML Training',
+        3: 'Data Mining',
+        4: 'Input to Foundation Model (Trained AI/ML Model) (Purpose of inferring a result)'
+    };
+    const intentionTexts = {
+        0: 'Opt-out',
+        1: 'Opt-in',
+        2: 'Unspecified'
+    };
+    const seenUsages = {};
+    const descriptions = [];
+    for (let i = 0; i < setCount; i++) {
+        const usage = getShortAt(dataView, 2 + 4 * i, byteOrder);
+        const intention = getShortAt(dataView, 4 + 4 * i, byteOrder);
+        if ((i === 0 && usage !== 0) || seenUsages[usage]) {
+            return 'Invalid';
+        }
+        seenUsages[usage] = true;
+        descriptions.push(`${getTableDescription(usageTexts, usage)}: ${getTableDescription(intentionTexts, intention)}`);
+    }
+    return descriptions.join('; ');
+}
+
+function isByte(item) {
+    return (item & 0xff) === item;
 }
 
 export function getAmbientTemperatureDescription(value) {
@@ -243,8 +258,49 @@ export function getSubjectDistanceRangeDescription(value) {
     return 'Unknown';
 }
 
+export function getDevelopmentTypeDescription(value) {
+    // Bitwise operators convert their operand, so [257] and '257' are rejected here.
+    if ((value & 0xffff) !== value) {
+        return 'Unknown';
+    }
+
+    const characteristic = findTableDescription({
+        1: 'For the sameness with the image at the time of capture',
+        2: 'Not for the sameness with the image at the time of capture, but without extreme difference',
+        4: 'To make the extreme difference to the image at the time of capture'
+    }, value >> 8);
+    const difference = findTableDescription({
+        1: 'Not Different',
+        2: 'Different',
+        4: 'unknown'
+    }, value & 0xff);
+    if (characteristic === undefined && difference === undefined) {
+        return 'Unknown';
+    }
+    return `Development characteristic: ${characteristic || 'Unknown'}; Difference from factory default development: ${difference || 'Unknown'}`;
+}
+
+export function getCorrectionDescription(value) {
+    return getTableDescription({
+        0: 'Not applied',
+        1: 'Applied'
+    }, value);
+}
+
+export function getNoiseReductionDescription(value) {
+    return getTableDescription({
+        0: 'Not Applied',
+        1: 'Low strength noise reduction',
+        2: 'Normal strength noise reduction',
+        3: 'High strength noise reduction'
+    }, value);
+}
+
 export function getLensSpecificationDescription(value) {
-    return `${getLensFocalLengths(value[0], value[1])} mm f/${getLensApertures(value[2], value[3])}`;
+    const focalLengthFrom = getRoundedRational(value[0]);
+    const focalLengthTo = getRoundedRational(value[1]);
+    const isOneFocalLength = isOneNumber(focalLengthFrom, focalLengthTo);
+    return `${getLensRange(focalLengthFrom, focalLengthTo)} mm f/${getLensApertures(value[2], value[3], isOneFocalLength)}`;
 }
 
 export function getCompositeImageDescription(value) {
@@ -255,24 +311,26 @@ export function getCompositeImageDescription(value) {
     }, value);
 }
 
-function getLensFocalLengths(from, to) {
-    const focalLengthFrom = getRoundedRational(from);
-    const focalLengthTo = getRoundedRational(to);
-    if (focalLengthTo === 0 || focalLengthTo === focalLengthFrom) {
-        return `${focalLengthFrom}`;
-    }
-    return `${focalLengthFrom}-${focalLengthTo}`;
+function isOneNumber(from, to) {
+    return to === 0 || to === from;
 }
 
-function getLensApertures(wide, long) {
-    const apertures = [wide, long].filter(isKnownRational).map(getRoundedRational);
-    if (apertures.length === 0) {
-        return '?';
+function getLensRange(from, to) {
+    return isOneNumber(from, to) ? `${from}` : `${from}-${to}`;
+}
+
+function getLensApertures(wide, long, isOneFocalLength) {
+    const apertureWide = getLensAperture(wide);
+    const apertureLong = getLensAperture(long);
+    // Both F numbers are for the same focal length, so a known one is enough.
+    if (isOneFocalLength && (apertureWide === '?' || apertureLong === '?')) {
+        return `${apertureWide === '?' ? apertureLong : apertureWide}`;
     }
-    if (apertures.length === 1 || apertures[1] === 0 || apertures[1] === apertures[0]) {
-        return `${apertures[0]}`;
-    }
-    return `${apertures[0]}-${apertures[1]}`;
+    return getLensRange(apertureWide, apertureLong);
+}
+
+function getLensAperture(rational) {
+    return isKnownRational(rational) ? getRoundedRational(rational) : '?';
 }
 
 function getRoundedRational(rational) {

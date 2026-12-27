@@ -37,6 +37,17 @@ describe('tag-names-common', () => {
         expect(TagNamesCommon['LightSource'](22)).to.equal('D75');
         expect(TagNamesCommon['LightSource'](23)).to.equal('D50');
         expect(TagNamesCommon['LightSource'](24)).to.equal('ISO studio tungsten');
+        expect(TagNamesCommon['LightSource'](25)).to.equal('Daylight light source (D 5700 – 7100K)');
+        expect(TagNamesCommon['LightSource'](26)).to.equal('Day white light source (N 4600 – 5500K)');
+        expect(TagNamesCommon['LightSource'](27)).to.equal('Cool white light source (W 3800 – 4500K)');
+        expect(TagNamesCommon['LightSource'](28)).to.equal('White light source (WW 3250 – 3800K)');
+        expect(TagNamesCommon['LightSource'](29)).to.equal('Warm white light source (L 2600 – 3250K)');
+        expect(TagNamesCommon['LightSource'](30)).to.equal('Daylight LED (D 5700 – 7100K)');
+        expect(TagNamesCommon['LightSource'](31)).to.equal('Day white LED (N 4600 – 5500K)');
+        expect(TagNamesCommon['LightSource'](32)).to.equal('Cool white LED (W 3800 – 4500K)');
+        expect(TagNamesCommon['LightSource'](33)).to.equal('White LED (WW 3250 – 3800K)');
+        expect(TagNamesCommon['LightSource'](34)).to.equal('Warm white LED (L 2600 – 3250K)');
+        expect(TagNamesCommon['LightSource'](35)).to.equal('Unknown');
         expect(TagNamesCommon['LightSource'](255)).to.equal('Other light source');
         expect(TagNamesCommon['LightSource'](4711)).to.equal('Unknown');
     });

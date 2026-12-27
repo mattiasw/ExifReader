@@ -157,6 +157,18 @@ describe('xmp-tag-names', () => {
         expect(XmpTagNames['exif:ColorSpace']('4711')).to.equal('Unknown');
     });
 
+    it('should describe a hexadecimal number for exif:ColorSpace', () => {
+        expect(XmpTagNames['exif:ColorSpace']('0x1')).to.equal('sRGB');
+        expect(XmpTagNames['exif:ColorSpace']('0xFFFF')).to.equal('Uncalibrated');
+        expect(XmpTagNames['exif:ColorSpace'](' \n0xffff\n ')).to.equal('Uncalibrated');
+    });
+
+    it('should keep a value of exif:ColorSpace that only starts like a hexadecimal number', () => {
+        expect(XmpTagNames['exif:ColorSpace']('0x')).to.equal('0x');
+        expect(XmpTagNames['exif:ColorSpace']('0xfffg')).to.equal('0xfffg');
+        expect(XmpTagNames['exif:ColorSpace']('Uncalibrated (0xffff)')).to.equal('Uncalibrated (0xffff)');
+    });
+
     it('should report correct description for exif:Contrast', () => {
         expect(XmpTagNames['exif:Contrast']('0')).to.equal('Normal');
         expect(XmpTagNames['exif:Contrast']('1')).to.equal('Soft');
@@ -232,18 +244,82 @@ describe('xmp-tag-names', () => {
         expect(XmpTagNames['exif:LightSource']('10')).to.equal('Cloudy weather');
         expect(XmpTagNames['exif:LightSource']('16')).to.equal('Warm white fluorescent (L 2600 – 3250K)');
         expect(XmpTagNames['exif:LightSource']('24')).to.equal('ISO studio tungsten');
+        expect(XmpTagNames['exif:LightSource']('25')).to.equal('Daylight light source (D 5700 – 7100K)');
+        expect(XmpTagNames['exif:LightSource']('26')).to.equal('Day white light source (N 4600 – 5500K)');
+        expect(XmpTagNames['exif:LightSource']('27')).to.equal('Cool white light source (W 3800 – 4500K)');
+        expect(XmpTagNames['exif:LightSource']('28')).to.equal('White light source (WW 3250 – 3800K)');
+        expect(XmpTagNames['exif:LightSource']('29')).to.equal('Warm white light source (L 2600 – 3250K)');
+        expect(XmpTagNames['exif:LightSource']('30')).to.equal('Daylight LED (D 5700 – 7100K)');
+        expect(XmpTagNames['exif:LightSource']('31')).to.equal('Day white LED (N 4600 – 5500K)');
+        expect(XmpTagNames['exif:LightSource']('32')).to.equal('Cool white LED (W 3800 – 4500K)');
+        expect(XmpTagNames['exif:LightSource']('33')).to.equal('White LED (WW 3250 – 3800K)');
+        expect(XmpTagNames['exif:LightSource']('34')).to.equal('Warm white LED (L 2600 – 3250K)');
+        expect(XmpTagNames['exif:LightSource']('35')).to.equal('Unknown');
         expect(XmpTagNames['exif:LightSource']('255')).to.equal('Other light source');
         expect(XmpTagNames['exif:LightSource']('0')).to.equal('Unknown');
         expect(XmpTagNames['exif:LightSource']('4711')).to.equal('Unknown');
     });
 
+    it('should report correct description for tiff:Compression', () => {
+        expect(XmpTagNames['tiff:Compression']('1')).to.equal('Uncompressed');
+        expect(XmpTagNames['tiff:Compression']('6')).to.equal('JPEG compression (thumbnails only)');
+        expect(XmpTagNames['tiff:Compression'](' 6 ')).to.equal('JPEG compression (thumbnails only)');
+    });
+
+    it('should report correct description for tiff:PhotometricInterpretation', () => {
+        expect(XmpTagNames['tiff:PhotometricInterpretation']('2')).to.equal('RGB');
+        expect(XmpTagNames['tiff:PhotometricInterpretation']('6')).to.equal('YCbCr');
+    });
+
+    it('should report correct description for tiff:PlanarConfiguration', () => {
+        expect(XmpTagNames['tiff:PlanarConfiguration']('1')).to.equal('Chunky format');
+        expect(XmpTagNames['tiff:PlanarConfiguration']('2')).to.equal('Planar format');
+    });
+
+    for (const name of ['tiff:Compression', 'tiff:PhotometricInterpretation', 'tiff:PlanarConfiguration']) {
+        it(`should keep a number of ${name} that the specification does not define`, () => {
+            expect(XmpTagNames[name]('0')).to.equal('0');
+            expect(XmpTagNames[name]('5')).to.equal('5');
+            expect(XmpTagNames[name](' 5 ')).to.equal(' 5 ');
+            expect(XmpTagNames[name]('34892')).to.equal('34892');
+        });
+    }
+
+    it('should report correct description for tiff:YCbCrSubSampling', () => {
+        expect(XmpTagNames['tiff:YCbCrSubSampling']([], '2, 1')).to.equal('YCbCr4:2:2');
+        expect(XmpTagNames['tiff:YCbCrSubSampling']([], '2, 2')).to.equal('YCbCr4:2:0');
+        expect(XmpTagNames['tiff:YCbCrSubSampling']('2, 1')).to.equal('YCbCr4:2:2');
+    });
+
+    it('should keep a value of tiff:YCbCrSubSampling that is not a defined pair', () => {
+        for (const text of ['1, 1', '2', '2, 1, 1', '12, 1', '2, 10', '2,1', 'YCbCr4:2:0', '']) {
+            expect(XmpTagNames['tiff:YCbCrSubSampling']([], text), text).to.equal(text);
+            expect(XmpTagNames['tiff:YCbCrSubSampling'](text), text).to.equal(text);
+        }
+    });
+
     for (const name of [
+        'tiff:Compression',
+        'tiff:PhotometricInterpretation',
+        'tiff:PlanarConfiguration',
+        'tiff:ResolutionUnit',
+        'exif:ColorSpace',
+        'exif:Contrast',
+        'exif:CustomRendered',
+        'exif:ExposureMode',
+        'exif:ExposureProgram',
         'exif:FileSource',
+        'exif:FocalPlaneResolutionUnit',
         'exif:GainControl',
         'exif:LightSource',
+        'exif:MeteringMode',
+        'exif:Saturation',
+        'exif:SceneCaptureType',
         'exif:SceneType',
         'exif:SensingMethod',
-        'exif:SubjectDistanceRange'
+        'exif:Sharpness',
+        'exif:SubjectDistanceRange',
+        'exif:WhiteBalance'
     ]) {
         it(`should keep a value of ${name} that is not a whole number`, () => {
             expect(XmpTagNames[name]('Fluorescent')).to.equal('Fluorescent');
@@ -262,6 +338,11 @@ describe('xmp-tag-names', () => {
         expect(XmpTagNames['exif:MeteringMode']('6')).to.equal('Partial');
         expect(XmpTagNames['exif:MeteringMode']('255')).to.equal('Other');
         expect(XmpTagNames['exif:MeteringMode']('4711')).to.equal('Unknown');
+    });
+
+    it('should describe only a whole number for exif:MeteringMode', () => {
+        expect(XmpTagNames['exif:MeteringMode'](' 5 ')).to.equal('Pattern');
+        expect(XmpTagNames['exif:MeteringMode']('5.0')).to.equal('5.0');
     });
 
     it('should report correct description for exif:Saturation', () => {

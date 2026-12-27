@@ -2479,6 +2479,64 @@ describe('xmp-tags', function () {
                 });
             });
 
+            describe('numbers described together', () => {
+                for (const [text, description] of [
+                    ['1 2 3 0', '1 2 3 0'],
+                    ['YCbCr', 'YCbCr'],
+                    ['4, 5, 6, 0', 'RGB']
+                ]) {
+                    it(`should describe the exif:ComponentsConfiguration text ${text}`, () => {
+                        const xmlString = getXmlString(`
+                            <rdf:Description xmlns:exif="http://ns.adobe.com/exif/1.0/">
+                                <exif:ComponentsConfiguration>${text}</exif:ComponentsConfiguration>
+                            </rdf:Description>
+                        `);
+                        const dataView = getDataView(xmlString);
+                        const tags = read(dataView, [{dataOffset: 0, length: xmlString.length}], domParser);
+                        expect(tags['ComponentsConfiguration'].value).to.equal(text);
+                        expect(tags['ComponentsConfiguration'].description).to.equal(description);
+                    });
+                }
+
+                for (const [items, description] of [
+                    [['2', '1'], 'YCbCr4:2:2'],
+                    [['2', '2'], 'YCbCr4:2:0'],
+                    [['1', '1'], '1, 1'],
+                    [['2'], '2']
+                ]) {
+                    it(`should describe a tiff:YCbCrSubSampling list of ${items.join(' and ')}`, () => {
+                        const xmlString = getXmlString(`
+                            <rdf:Description xmlns:tiff="http://ns.adobe.com/tiff/1.0/">
+                                <tiff:YCbCrSubSampling>
+                                    <rdf:Seq>${items.map((item) => `<rdf:li>${item}</rdf:li>`).join('')}</rdf:Seq>
+                                </tiff:YCbCrSubSampling>
+                            </rdf:Description>
+                        `);
+                        const dataView = getDataView(xmlString);
+                        const tags = read(dataView, [{dataOffset: 0, length: xmlString.length}], domParser);
+                        expect(tags['YCbCrSubSampling'].value.map((item) => item.value)).to.deep.equal(items);
+                        expect(tags['YCbCrSubSampling'].description).to.equal(description);
+                    });
+                }
+
+                for (const [text, description] of [
+                    ['2, 1', 'YCbCr4:2:2'],
+                    ['4:2:0', '4:2:0']
+                ]) {
+                    it(`should describe the tiff:YCbCrSubSampling text ${text}`, () => {
+                        const xmlString = getXmlString(`
+                            <rdf:Description xmlns:tiff="http://ns.adobe.com/tiff/1.0/">
+                                <tiff:YCbCrSubSampling>${text}</tiff:YCbCrSubSampling>
+                            </rdf:Description>
+                        `);
+                        const dataView = getDataView(xmlString);
+                        const tags = read(dataView, [{dataOffset: 0, length: xmlString.length}], domParser);
+                        expect(tags['YCbCrSubSampling'].value).to.equal(text);
+                        expect(tags['YCbCrSubSampling'].description).to.equal(description);
+                    });
+                }
+            });
+
             describe('lists with a description function written for a plain value', () => {
                 it('should keep an exif:GPSLatitude list whose description function only handles a plain value', () => {
                     const xmlString = getXmlString(`
@@ -2522,6 +2580,36 @@ describe('xmp-tags', function () {
                     });
                 });
 
+                it('should describe an exif:MeteringMode list by its items', () => {
+                    const xmlString = getXmlString(`
+                        <rdf:Description xmlns:exif="http://ns.adobe.com/exif/1.0/">
+                            <exif:MeteringMode>
+                                <rdf:Seq>
+                                    <rdf:li>5</rdf:li>
+                                </rdf:Seq>
+                            </exif:MeteringMode>
+                        </rdf:Description>
+                    `);
+                    const dataView = getDataView(xmlString);
+                    const tags = read(dataView, [{dataOffset: 0, length: xmlString.length}], domParser);
+                    expect(tags['MeteringMode'].description).to.equal('5');
+                });
+
+                it('should describe a tiff:Compression list by its items', () => {
+                    const xmlString = getXmlString(`
+                        <rdf:Description xmlns:tiff="http://ns.adobe.com/tiff/1.0/">
+                            <tiff:Compression>
+                                <rdf:Seq>
+                                    <rdf:li>6</rdf:li>
+                                </rdf:Seq>
+                            </tiff:Compression>
+                        </rdf:Description>
+                    `);
+                    const dataView = getDataView(xmlString);
+                    const tags = read(dataView, [{dataOffset: 0, length: xmlString.length}], domParser);
+                    expect(tags['Compression'].description).to.equal('6');
+                });
+
                 it('should describe a tiff:XResolution list whose description function hands the list back', () => {
                     const xmlString = getXmlString(`
                         <rdf:Description xmlns:tiff="http://ns.adobe.com/tiff/1.0/">
@@ -2554,7 +2642,7 @@ describe('xmp-tags', function () {
 
                 it('should describe a tiff:ResolutionUnit list whose item has a member named toString', () => {
                     // The member is returned as toString_, so it does not hide the item's
-                    // toString method and the description function can convert the list.
+                    // toString method.
                     const xmlString = getXmlString(`
                         <rdf:Description xmlns:tiff="http://ns.adobe.com/tiff/1.0/" xmlns:xmp="http://ns.example.com/xmp">
                             <tiff:ResolutionUnit>
@@ -2571,7 +2659,7 @@ describe('xmp-tags', function () {
                             {toString_: {value: '4711', attributes: {}, description: '4711'}}
                         ],
                         attributes: {},
-                        description: 'Unknown'
+                        description: 'toString_: 4711'
                     });
                 });
 

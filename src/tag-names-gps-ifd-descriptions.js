@@ -15,6 +15,9 @@ export function getGPSVersionIDDescription(value) {
     if (value[0] === 2 && value[1] === 3 && value[2] === 0 && value[3] === 0) {
         return 'Version 2.3';
     }
+    if (value[0] === 2 && value[1] === 4 && value[2] === 0 && value[3] === 0) {
+        return 'Version 2.4';
+    }
     return 'Unknown';
 }
 

@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The `Altitude` value in the `gps` group is negative if `GPSAltitudeRef` is
+  `3`, which Exif 3.0 added for an altitude below sea level. `GPSAltitudeRef`
+  values `2` and `3` are described instead of being `Unknown`.
+
+## [4.60.0] - 2026-12-27
+
+### Added
+
+- The tags new in Exif 3.0: `ImageTitle`, `Photographer`, `ImageEditor`,
+  `CameraFirmware`, `RAWDevelopingSoftware`, `ImageEditingSoftware` and
+  `MetadataEditingSoftware`.
+- The tags new in Exif 3.1: `LearningOptOutIn`, `DevelopmentType`,
+  `DevelopmentTypeDescription`, `DistortionCorrection`,
+  `ChromaticAberrationCorrection`, `ShadingCorrection` and `NoiseReduction`.
+  The description of `LearningOptOutIn` lists each usage with its intention,
+  for example
+  `All / Individual usage is not specified: Unspecified; Data Mining: Opt-out`,
+  and is `Invalid` for a tag that breaks the rules of the specification.
+- The `LightSource` values 25 to 34, new in Exif 3.1, are described in words,
+  for example 30 as `Daylight LED (D 5700 – 7100K)`, also for
+  `CalibrationIlluminant1` and `CalibrationIlluminant2` in DNG files. They were
+  described as `Unknown`. In XMP, `exif:LightSource` has the same descriptions.
+- The `GPSVersionID` value 2.4.0.0, new in Exif 3.0, is described as
+  `Version 2.4` instead of `Unknown`.
+
 ### Changed
 
 - The descriptions of the Exif `LightSource` values 13, 14 and 15 give the
@@ -21,9 +48,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   described like the Exif tags of the same names. For example, the
   `exif:FileSource` value `3` is described as `DSC` instead of `3`. A value that
   is not a whole number is still described by its text.
+- The Exif tags `Compression`, `PhotometricInterpretation`,
+  `PlanarConfiguration`, `YCbCrSubSampling` and `InteroperabilityIndex` are
+  described in words for the values the Exif specification defines, also in the
+  thumbnail tags. For example, `Compression` 6 is described as
+  `JPEG compression (thumbnails only)` instead of `6`, and
+  `InteroperabilityIndex` `R98` as `Exif R98 file or DCF basic file` instead of
+  `R98`. Any other value is still described by the value itself.
+- In XMP, `tiff:Compression`, `tiff:PhotometricInterpretation`,
+  `tiff:PlanarConfiguration` and `tiff:YCbCrSubSampling` are described like the
+  Exif tags of the same names. A text, or a number the specification does not
+  define, is still described by itself.
 
 ### Fixed
 
+- In XMP, `exif:ColorSpace`, `exif:Contrast`, `exif:CustomRendered`,
+  `exif:ExposureMode`, `exif:ExposureProgram`, `exif:MeteringMode`,
+  `exif:Saturation`, `exif:SceneCaptureType`, `exif:Sharpness`,
+  `exif:WhiteBalance`, `tiff:ResolutionUnit` and
+  `exif:FocalPlaneResolutionUnit` keep a text that is not a whole number as
+  their description, for example `Spot` for `exif:MeteringMode`, instead of
+  `Unknown`. A decimal number such as `5.0`, which was described like `5`, is
+  kept as well. A list of values is described by its items.
 - The Exif `LightSource` value 16 is described as
   `Warm white fluorescent (L 2600 – 3250K)` instead of `Unknown`. The same
   applies to `CalibrationIlluminant1` and `CalibrationIlluminant2` in DNG
@@ -44,9 +90,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Exif `ComponentsConfiguration` and `GPSVersionID` tags stored as ASCII
   text are described as that text, like an `ExifVersion` stored that way,
   instead of as an empty text and `Unknown`.
-- The `Altitude` value in the `gps` group is negative if `GPSAltitudeRef` is
-  `3`, which Exif 3.0 added for an altitude below sea level. `GPSAltitudeRef`
-  values `2` and `3` are described instead of being `Unknown`.
+- The 67 remaining Exif `Flash` values that the specification defines are
+  described instead of being `Unknown`. For example, `0x0c` is described as
+  `Flash did not fire, compulsory flash firing mode, return light not detected`.
+- The Exif `Flash` values `0x10`, `0x14`, `0x30` and `0x50` are described with
+  `compulsory flash suppression mode` instead of `compulsory flash mode`, which
+  is the text for compulsory firing.
+- The Exif `Thresholding` value 2 is described as
+  `Ordered dither or halftone` instead of `Ordered dither or halfton`.
+- In XMP, an `exif:ComponentsConfiguration` with a plain text instead of a list
+  has a description. It was `undefined`.
+- The Exif `LensSpecification` description shows an unknown F number (`0/0`) at
+  one end of a zoom lens as `?`, for example `18-55 mm f/?-5.6` instead of
+  `18-55 mm f/5.6` and `18-55 mm f/3.5-?` instead of `18-55 mm f/3.5`. It read
+  like a lens with one constant F number.
+
+### Security
+
+- Fixed a denial-of-service vulnerability where a crafted PNG image could make
+  reading its metadata take excessive time
+  ([GHSA-224x-h37v-v237](https://github.com/mattiasw/ExifReader/security/advisories/GHSA-224x-h37v-v237)).
+  Reported by Chris Purcell (@chrisdpurcell).
 
 ## [4.59.0] - 2026-12-25
 
@@ -2750,7 +2814,8 @@ in the browser.
 - Parse Exif tags from JPEG files using the FileReader API.
 - Text descriptions for the 0th IFD, Exif IFD, and GPS IFD tags.
 
-[Unreleased]: https://github.com/mattiasw/ExifReader/compare/v4.59.0...HEAD
+[Unreleased]: https://github.com/mattiasw/ExifReader/compare/v4.60.0...HEAD
+[4.60.0]: https://github.com/mattiasw/ExifReader/compare/v4.59.0...v4.60.0
 [4.59.0]: https://github.com/mattiasw/ExifReader/compare/v4.58.0...v4.59.0
 [4.58.0]: https://github.com/mattiasw/ExifReader/compare/v4.57.0...v4.58.0
 [4.57.0]: https://github.com/mattiasw/ExifReader/compare/v4.56.0...v4.57.0

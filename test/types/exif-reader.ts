@@ -407,6 +407,31 @@ if (Array.isArray(sceneType)) {
 // @ts-expect-error
 const sceneTypeNumber: number | undefined = expandedTags["exif"]?.["SceneType"]?.value;
 
+const exif3Texts: (string[] | undefined)[] = [
+    expandedTags["exif"]?.["DevelopmentTypeDescription"]?.value,
+    expandedTags["exif"]?.["ImageTitle"]?.value,
+    expandedTags["exif"]?.["Photographer"]?.value,
+    expandedTags["exif"]?.["ImageEditor"]?.value,
+    expandedTags["exif"]?.["CameraFirmware"]?.value,
+    expandedTags["exif"]?.["RAWDevelopingSoftware"]?.value,
+    expandedTags["exif"]?.["ImageEditingSoftware"]?.value,
+    expandedTags["exif"]?.["MetadataEditingSoftware"]?.value,
+];
+// @ts-expect-error
+const imageTitleNumber: number | undefined = expandedTags["exif"]?.["ImageTitle"]?.value;
+const exif3Numbers: (number | undefined)[] = [
+    expandedTags["exif"]?.["DevelopmentType"]?.value,
+    expandedTags["exif"]?.["DistortionCorrection"]?.value,
+    expandedTags["exif"]?.["ChromaticAberrationCorrection"]?.value,
+    expandedTags["exif"]?.["ShadingCorrection"]?.value,
+    expandedTags["exif"]?.["NoiseReduction"]?.value,
+];
+// @ts-expect-error
+const developmentTypeTexts: string[] | undefined = expandedTags["exif"]?.["DevelopmentType"]?.value;
+const learningOptOutIn: number | number[] | undefined = expandedTags["exif"]?.["LearningOptOutIn"]?.value;
+// @ts-expect-error
+expandedTags["exif"]?.["LearningOptOutIn"]?.value.length;
+
 const thumbnailImageWidth: string = expandedTags["exif"]?.["Thumbnail"]?.ImageWidth?.description ?? "";
 // @ts-expect-error
 const thumbnailImageWidthNumber: number = expandedTags["exif"]?.["Thumbnail"]?.ImageWidth?.description ?? 0;

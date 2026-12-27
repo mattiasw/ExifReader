@@ -363,7 +363,7 @@ function readTag(
         id: tagCode,
         name: tagName,
         value: tagValue,
-        description: isFaultyValue ? getFaultyValueDescription(tagNames[ifdType][tagCode], tagType) : getTagDescription(tagNames[ifdType][tagCode], tagType, tagValue),
+        description: isFaultyValue ? getFaultyValueDescription(tagNames[ifdType][tagCode], tagType, byteOrder) : getTagDescription(tagNames[ifdType][tagCode], tagType, tagValue, byteOrder),
         tagType,
         __offset: tagValueOffset
     };
@@ -490,19 +490,24 @@ function drawExtraString(stringBudget) {
 
 // A description that is a number, as that of a decimal GPS coordinate, stays
 // one (NaN). Every other description is text.
-function getFaultyValueDescription(tagEntry, tagType) {
-    const description = getTagDescription(tagEntry, tagType, FAULTY_VALUE);
+function getFaultyValueDescription(tagEntry, tagType, byteOrder) {
+    const description = getTagDescription(tagEntry, tagType, FAULTY_VALUE, byteOrder);
     return typeof description === 'number' ? description : FAULTY_VALUE;
 }
 
-// A tag the dictionary leaves out is described as one it lists by name only.
-function getTagDescription(tagEntry, tagType, tagValue) {
-    if ((tagEntry !== undefined) && (tagEntry['name'] !== undefined) && (tagEntry['description'] !== undefined)) {
+// A tag the dictionary leaves out, and a value its description function
+// returns undefined for, is described as one it lists by name only.
+function getTagDescription(tagEntry, tagType, tagValue, byteOrder) {
+    let description;
+    if ((tagEntry !== undefined) && (tagEntry['description'] !== undefined)) {
         try {
-            return tagEntry['description'](tagValue);
+            description = tagEntry['description'](tagValue, byteOrder, tagType);
         } catch (error) {
-            return getDescriptionFromTagValue(tagValue);
+            description = getDescriptionFromTagValue(tagValue);
         }
+    }
+    if (description !== undefined) {
+        return description;
     }
     if ((tagType === Types.tagTypes['RATIONAL']) || (tagType === Types.tagTypes['SRATIONAL'])) {
         return getQuotientsDescription(getComputedTagValue(tagType, tagValue));

@@ -112,6 +112,7 @@ const EXIF_GROUP = [
     'tag-names-gps-ifd.js',
     'tag-names-gps-ifd-descriptions.js',
     'tag-names-interoperability-ifd.js',
+    'tag-names-interoperability-ifd-descriptions.js',
     'tag-names-utils.js:getEncodedString'
 ];
 const XMP_GROUP = ['xmp-tags.js', 'xmp-namespaces.js', 'xmp-tag-names.js'];
