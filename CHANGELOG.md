@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Reading a local file in Node.js no longer replaces missing bytes with zeros
+  when the file system returns fewer bytes than requested in one read.
 - The `Altitude` value in the `gps` group is negative if `GPSAltitudeRef` is
   `3`, which Exif 3.0 added for an altitude below sea level. `GPSAltitudeRef`
   values `2` and `3` are described instead of being `Unknown`.

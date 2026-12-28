@@ -17,7 +17,8 @@ import {
     loadFile,
     loadFileObject,
     nodeGetRange,
-    readFileObjectRange
+    readFileObjectRange,
+    readLocalFileRange
 } from '../../src/file-loaders.js';
 import {HTTP_STATUS_RANGE_NOT_SATISFIABLE} from '../../src/fetch-range.js';
 import {swapProperties} from './test-utils.js';
@@ -534,6 +535,28 @@ describe('file-loaders', () => {
         afterEach(() => {
             global.__non_webpack_require__ = originalRequire;
             fs.rmSync(directory, {recursive: true, force: true});
+        });
+
+        it('should complete a local range across short reads', async () => {
+            global.__non_webpack_require__ = () => ({
+                ...fs,
+                read(fd, options, callback) {
+                    fs.read(fd, {...options, length: Math.min(options.length, 3)}, callback);
+                }
+            });
+
+            const {buffer} = await readLocalFileRange(filename, {start: 5, end: 15});
+
+            expect(buffer).to.deep.equal(fileBytes.subarray(5, 15));
+        });
+
+        it('should stop at EOF without padding if the file has shrunk', async () => {
+            fs.truncateSync(filename, 12);
+
+            const {buffer, totalSize} = await readLocalFileRange(filename, {start: 5, totalSize: FILE_SIZE});
+
+            expect(buffer).to.deep.equal(fileBytes.subarray(5, 12));
+            expect(totalSize).to.equal(12);
         });
 
         it('should read the first bytes up to a fractional length rounded down', async () => {

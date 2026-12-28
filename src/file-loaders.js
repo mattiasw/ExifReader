@@ -235,14 +235,29 @@ export function readLocalFileRange(filename, {start = 0, end, totalSize} = {}) {
                 if (size === 0) {
                     return fs.close(fd, (closeErr) => finishLocalRead(filename, closeErr, buffer, total, resolve));
                 }
-                fs.read(fd, {buffer, length: size, position: effectiveStart}, (readErr) => {
+                readRange(fs, fd, buffer, effectiveStart, (readErr, bytesRead) => {
                     if (readErr) {
                         return fs.close(fd, () => reject(readErr));
                     }
-                    fs.close(fd, (closeErr) => finishLocalRead(filename, closeErr, buffer, total, resolve));
+                    const actualSize = bytesRead < size ? effectiveStart + bytesRead : total;
+                    fs.close(fd, (closeErr) => finishLocalRead(filename, closeErr, buffer.subarray(0, bytesRead), actualSize, resolve));
                 });
             });
         });
+    });
+}
+
+function readRange(fs, fd, buffer, start, callback, offset = 0) {
+    const options = {buffer, offset, length: buffer.length - offset, position: start + offset};
+    fs.read(fd, options, (err, bytesRead) => {
+        if (err) {
+            return callback(err);
+        }
+        const nextOffset = offset + bytesRead;
+        if (bytesRead === 0 || nextOffset === buffer.length) {
+            return callback(null, nextOffset);
+        }
+        readRange(fs, fd, buffer, start, callback, nextOffset);
     });
 }
 
