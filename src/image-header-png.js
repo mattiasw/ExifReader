@@ -73,7 +73,8 @@ function isPngFile(dataView) {
  * `pngText` for anything else, with `compression` set for a compressed chunk.
  * zTXt chunks are reported in every mode; the orchestrator decides whether a
  * compressed block is read. Text chunks past the first MAX_TEXT_CHUNK_BLOCKS
- * are only listed in `ranges`.
+ * are only listed in `ranges`. Of repeated pHYs or tIME chunks only the last one
+ * is read, while every one is listed in `ranges`.
  *
  * @param {DataView} dataView The data view to find blocks in.
  * @param {Array<Object>=} ranges Optional out-array. When provided, receives
@@ -81,7 +82,8 @@ function isPngFile(dataView) {
  *     `truncated` set to true if the loop never saw an IEND chunk. Then it
  *     also gets `resumeEnd`, `Infinity`, since metadata chunks can follow the
  *     image data up to the end of the file.
- * @returns {Array<Object>} The blocks, in chunk order.
+ * @returns {Array<Object>} The blocks, in the order of the chunks that created
+ *     them.
  */
 function findPngOffsets(dataView, ranges) {
     const PNG_CRC_SIZE = 4;
@@ -93,6 +95,7 @@ function findPngOffsets(dataView, ranges) {
     let xmpBlock;
     let exifBlock;
     let iccBlock;
+    const pngChunkBlocks = {};
     let textChunkCount = 0;
 
     let offset = PNG_ID.length;
@@ -153,7 +156,9 @@ function findPngOffsets(dataView, ranges) {
                 block = iccBlock;
             }
         } else if (isPngChunk(chunkType)) {
-            block = addBlock(blocks, {kind: 'pngChunk', dataOffset: offset + PNG_CHUNK_LENGTH_OFFSET});
+            pngChunkBlocks[chunkType] = pngChunkBlocks[chunkType] || addBlock(blocks, {kind: 'pngChunk'});
+            pngChunkBlocks[chunkType].dataOffset = offset + PNG_CHUNK_LENGTH_OFFSET;
+            block = pngChunkBlocks[chunkType];
         }
 
         const chunkTotalSize = chunkDataLength
