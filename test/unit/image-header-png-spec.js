@@ -512,14 +512,22 @@ describe('image-header-png', () => {
         expect(blocks).to.deep.equal([{kind: 'pngChunk', dataOffset: PNG_IMAGE_START.length}]);
     });
 
-    it('should find tIME chunks as pngChunk blocks, one block per chunk', () => {
-        const timeChunk = getChunk('tIME', '\x01\x02\x03\x04\x05\x06\x07');
+    it('should find a tIME chunk as a pngChunk block', () => {
+        const blocks = findBlocks(getChunk('tIME', '\x01\x02\x03\x04\x05\x06\x07'));
 
-        const blocks = findBlocks(timeChunk + timeChunk);
+        expect(blocks).to.deep.equal([{kind: 'pngChunk', dataOffset: PNG_IMAGE_START.length}]);
+    });
+
+    it('should keep one block for the pHYs chunks and one for the tIME chunks, each at its last chunk', () => {
+        const physChunk = getChunk('pHYs', '\x01\x02\x03\x04\x02\x03\x04\x05\x01');
+        const timeChunk = getChunk('tIME', '\x01\x02\x03\x04\x05\x06\x07');
+        const lastPhysOffset = PNG_IMAGE_START.length + physChunk.length + timeChunk.length;
+
+        const blocks = findBlocks(physChunk + timeChunk + physChunk + timeChunk);
 
         expect(blocks).to.deep.equal([
-            {kind: 'pngChunk', dataOffset: PNG_IMAGE_START.length},
-            {kind: 'pngChunk', dataOffset: PNG_IMAGE_START.length + timeChunk.length},
+            {kind: 'pngChunk', dataOffset: lastPhysOffset},
+            {kind: 'pngChunk', dataOffset: lastPhysOffset + physChunk.length},
         ]);
     });
 
@@ -612,17 +620,38 @@ describe('image-header-png', () => {
             }
         });
 
+        it('should list the span of every repeated pHYs and tIME chunk, linked to the block of its type', () => {
+            const physChunk = getChunk('pHYs', '\x01\x02\x03\x04\x02\x03\x04\x05\x01');
+            const timeChunk = getChunk('tIME', '\x01\x02\x03\x04\x05\x06\x07');
+            const chunks = [physChunk, timeChunk, physChunk, timeChunk];
+            const ranges = [];
+
+            const [physBlock, timeBlock] = findBlocks(chunks.join(''), ranges);
+
+            const expectedSpans = [];
+            let start = PNG_IMAGE_START.length;
+            for (const chunk of chunks) {
+                expectedSpans.push({start, end: start + chunk.length});
+                start += chunk.length;
+            }
+            expect(ranges.map((range) => ({start: range.start, end: range.end}))).to.deep.equal(expectedSpans);
+            expect(ranges[0].block).to.equal(physBlock);
+            expect(ranges[1].block).to.equal(timeBlock);
+            expect(ranges[2].block).to.equal(physBlock);
+            expect(ranges[3].block).to.equal(timeBlock);
+        });
+
         it('should widen the last span instead of recording more than 4096 chunks', () => {
-            const emptyChunk = getChunk('pHYs', '');
             const iendChunk = getChunk('IEND', '');
             const ranges = [];
 
-            const blocks = findBlocks(emptyChunk.repeat(5000) + iendChunk, ranges);
+            const blocks = findBlocks(getChunk('pHYs', '').repeat(4096) + getChunk('tIME', '').repeat(900) + iendChunk, ranges);
 
-            expect(blocks).to.have.lengthOf(5000);
+            expect(blocks).to.have.lengthOf(2);
             expect(ranges).to.have.lengthOf(4096);
             expect(ranges[0]).to.deep.equal({block: blocks[0], start: 8, end: 20});
-            expect(ranges[4095]).to.deep.equal({block: blocks[4095], start: 8 + 4095 * 12, end: 8 + 5000 * 12});
+            expect(ranges[4095]).to.deep.equal({block: blocks[0], start: 8 + 4095 * 12, end: 8 + 4996 * 12});
+            expect(ranges[4095].block).to.equal(blocks[0]);
             expect(ranges.truncated).to.equal(false);
         });
 

@@ -17,6 +17,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The company code `SGI ` in ICC profiles is described as `Silicon Graphics`.
   The code has a space at the end, which the lookup did not have.
 
+### Security
+
+- Fixed a denial-of-service vulnerability where a crafted PNG image could make
+  ExifReader use excessive memory
+  ([GHSA-wgqm-245v-77hp](https://github.com/mattiasw/ExifReader/security/advisories/GHSA-wgqm-245v-77hp)).
+  Reported by @konde212.
+
 ## [4.60.0] - 2026-12-27
 
 ### Added
