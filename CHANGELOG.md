@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Reading a local file in Node.js no longer replaces missing bytes with zeros
   when the file system returns fewer bytes than requested in one read.
+
+## [4.60.1] - 2026-12-28
+
+### Fixed
+
 - The `Altitude` value in the `gps` group is negative if `GPSAltitudeRef` is
   `3`, which Exif 3.0 added for an altitude below sea level. `GPSAltitudeRef`
   values `2` and `3` are described instead of being `Unknown`.
@@ -18,6 +23,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is all zeros. It was `1899-11-30T00:00:00.000Z`.
 - The company code `SGI ` in ICC profiles is described as `Silicon Graphics`.
   The code has a space at the end, which the lookup did not have.
+
+### Security
+
+- Fixed a denial-of-service vulnerability where a crafted PNG image could make
+  ExifReader use excessive memory
+  ([GHSA-wgqm-245v-77hp](https://github.com/mattiasw/ExifReader/security/advisories/GHSA-wgqm-245v-77hp)).
+  Reported by @konde212.
 
 ## [4.60.0] - 2026-12-27
 
@@ -2820,7 +2832,8 @@ in the browser.
 - Parse Exif tags from JPEG files using the FileReader API.
 - Text descriptions for the 0th IFD, Exif IFD, and GPS IFD tags.
 
-[Unreleased]: https://github.com/mattiasw/ExifReader/compare/v4.60.0...HEAD
+[Unreleased]: https://github.com/mattiasw/ExifReader/compare/v4.60.1...HEAD
+[4.60.1]: https://github.com/mattiasw/ExifReader/compare/v4.60.0...v4.60.1
 [4.60.0]: https://github.com/mattiasw/ExifReader/compare/v4.59.0...v4.60.0
 [4.59.0]: https://github.com/mattiasw/ExifReader/compare/v4.58.0...v4.59.0
 [4.58.0]: https://github.com/mattiasw/ExifReader/compare/v4.57.0...v4.58.0

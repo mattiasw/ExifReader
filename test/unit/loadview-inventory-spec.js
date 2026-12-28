@@ -177,6 +177,10 @@ describe('loadView behaviour inventory', function () {
         });
 
         const firstTiff = getTiff({ifd0: [ascii(TAG_MAKE, 'first'), ascii(TAG_MODEL, 'first only')]});
+        const firstPhysChunk = getPngChunk('pHYs', getByteStringFromNumber(100, 4) + getByteStringFromNumber(200, 4) + '\x00');
+        const lastPhysChunk = getPngChunk('pHYs', getByteStringFromNumber(300, 4) + getByteStringFromNumber(400, 4) + '\x01');
+        const firstTimeChunk = getPngChunk('tIME', getByteStringFromNumber(2021, 2) + '\x01\x02\x03\x04\x05');
+        const lastTimeChunk = getPngChunk('tIME', getByteStringFromNumber(2022, 2) + '\x07\x08\x09\x0a\x0b');
 
         for (const async of MODES) {
             it(`should keep only the last APP13 IPTC segment of a JPEG (async: ${async})`, async () => {
@@ -195,6 +199,53 @@ describe('loadView behaviour inventory', function () {
 
                 expect(tags.exif.Make.value).to.deep.equal(['last']);
                 expect(tags.exif.Model).to.be.undefined;
+            });
+
+            it(`should keep only the last pHYs and the last tIME chunk of a PNG (async: ${async})`, async () => {
+                const image = getPng(firstPhysChunk, firstTimeChunk, lastPhysChunk, lastTimeChunk);
+
+                const tags = await load(image, {expanded: true, async});
+
+                expect(getPngChunkTagValues(tags)).to.deep.equal({
+                    'Pixels Per Unit X': 300,
+                    'Pixels Per Unit Y': 400,
+                    'Pixel Units': 1,
+                    'Modify Date': [2022, 7, 8, 9, 10, 11],
+                });
+            });
+
+            it(`should not fall back to an earlier pHYs or tIME chunk of a PNG when the last one is empty (async: ${async})`, async () => {
+                const image = getPng(firstPhysChunk, firstTimeChunk, getPngChunk('pHYs', ''), getPngChunk('tIME', ''));
+
+                const tags = await load(image, {expanded: true, async});
+
+                expect(Object.keys(tags.png)).to.deep.equal(PNG_FILE_TAG_NAMES);
+            });
+
+            for (const [chunkType, firstChunk, lastChunk] of [['pHYs', firstPhysChunk, lastPhysChunk], ['tIME', firstTimeChunk, lastTimeChunk]]) {
+                it(`should not fall back to an earlier ${chunkType} chunk of a PNG when the last one is cut off (async: ${async})`, async () => {
+                    const PNG_CHUNK_HEADER_LENGTH = 8;
+                    const image = getPng(firstChunk, lastChunk);
+                    const cutOffset = image.lastIndexOf(lastChunk) + PNG_CHUNK_HEADER_LENGTH + 2;
+
+                    const tags = await load(image.slice(0, cutOffset), {expanded: true, async});
+
+                    expect(Object.keys(tags.png)).to.deep.equal(PNG_FILE_TAG_NAMES);
+                });
+            }
+
+            it(`should list every repeated pHYs and tIME chunk of a PNG in metadataRange (async: ${async})`, async () => {
+                const image = getPng(firstPhysChunk, firstTimeChunk, lastPhysChunk, lastTimeChunk);
+
+                const tags = await load(image, {expanded: true, async, includeOffsets: true});
+
+                expect(tags.metadataRange.blocks).to.deep.equal([
+                    {type: 'file', start: 8, end: 33},
+                    {type: 'png', start: 33, end: 54},
+                    {type: 'png', start: 54, end: 73},
+                    {type: 'png', start: 73, end: 94},
+                    {type: 'png', start: 94, end: 113},
+                ]);
             });
 
             it(`should keep only the last Exif box of a JXL (async: ${async})`, async () => {
@@ -220,6 +271,14 @@ describe('loadView behaviour inventory', function () {
                 expect(Object.keys(tags.exif)).to.deep.equal(['Make', 'Model', 'Software']);
                 expect(Object.keys(tags.iptc)).to.deep.equal(['Headline', 'Object Name']);
             });
+        }
+
+        function getPngChunkTagValues(tags) {
+            const values = {};
+            for (const name of [...PHYS_TAG_NAMES, 'Modify Date']) {
+                values[name] = tags.png[name].value;
+            }
+            return values;
         }
 
         it('should cap the XMP chunks of a JPEG at 1024', async () => {
