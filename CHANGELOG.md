@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The description of the IPTC tag `Subject Reference` is the stored text if the
+  value has no names, as in `IPTC:15000000`. It was `undefined`, or empty for
+  `IPTC:15000000:::`. An empty name is skipped, so `IPTC:15054000::Soccer` is
+  described as `Soccer` instead of `/Soccer`.
+
 ## [4.60.1] - 2026-12-28
 
 ### Fixed

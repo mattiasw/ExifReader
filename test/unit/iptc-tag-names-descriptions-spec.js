@@ -20,6 +20,20 @@ describe('iptc-tag-names-descriptions', () => {
         expect(Descriptions.getEncodingName(getCharacterArray('\x1b%X'))).to.equal('Unknown');
     });
 
+    describe('getSubjectReferenceDescription', () => {
+        for (const [value, description] of [
+            ['IPTC:15000000', 'IPTC:15000000'],
+            ['IPTC:15000000:::', 'IPTC:15000000:::'],
+            ['IPTC:15054000::Soccer', 'Soccer'],
+            ['IPTC', 'IPTC'],
+            ['IPTC:15000000:Sport::', 'Sport']
+        ]) {
+            it(`describes "${value}" as "${description}"`, () => {
+                expect(Descriptions.getSubjectReferenceDescription(getCharacterArray(value))).to.equal(description);
+            });
+        }
+    });
+
     it('keeps a creation date shorter than eight characters as it is', () => {
         expect(Descriptions.getCreationDate(getCharacterArray('1990'))).to.equal('1990');
     });

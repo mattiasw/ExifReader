@@ -36,8 +36,9 @@ export function getEditorialUpdateDescription(value) {
 }
 
 export function getSubjectReferenceDescription(value) {
-    const parts = getStringValue(value).split(':');
-    return parts[2] + (parts[3] ? '/' + parts[3] : '') + (parts[4] ? '/' + parts[4] : '');
+    const string = getStringValue(value);
+    const names = string.split(':').slice(2, 5).filter((name) => name);
+    return names.join('/') || string;
 }
 
 export function getActionAdvisedDescription(value) {
