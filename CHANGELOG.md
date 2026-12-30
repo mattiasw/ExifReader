@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The XMP tags are read when the XMP is wrapped in `x:xapmeta`, the name that
+  the XMP specification of 2001 has for `x:xmpmeta` and that files saved by
+  Photoshop 7 use. Of the XMP, only `_raw` was returned for such a file.
+
 ## [4.60.1] - 2026-12-28
 
 ### Fixed
