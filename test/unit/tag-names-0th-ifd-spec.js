@@ -176,10 +176,10 @@ describe('tag-names-0th-ifd', () => {
     it('should report correct name and description for GrayResponseUnit', () => {
         expect(TagNames0thIfd[0x0122].name).to.equal('GrayResponseUnit');
         expect(TagNames0thIfd[0x0122].description(1)).to.equal('0.1');
-        expect(TagNames0thIfd[0x0122].description(2)).to.equal('0.001');
-        expect(TagNames0thIfd[0x0122].description(3)).to.equal('0.0001');
-        expect(TagNames0thIfd[0x0122].description(4)).to.equal('1e-05');
-        expect(TagNames0thIfd[0x0122].description(5)).to.equal('1e-06');
+        expect(TagNames0thIfd[0x0122].description(2)).to.equal('0.01');
+        expect(TagNames0thIfd[0x0122].description(3)).to.equal('0.001');
+        expect(TagNames0thIfd[0x0122].description(4)).to.equal('0.0001');
+        expect(TagNames0thIfd[0x0122].description(5)).to.equal('1e-05');
         expect(TagNames0thIfd[0x0122].description(4711)).to.equal('Unknown');
     });
 

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `GrayResponseUnit` values `2` to `5` are described as `0.01`, `0.001`,
+  `0.0001` and `1e-05`, as in TIFF 6.0. Each description was ten times too
+  small.
+
 ## [4.60.1] - 2026-12-28
 
 ### Fixed
