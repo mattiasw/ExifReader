@@ -112,8 +112,8 @@ function addMpfImages(dataView, dataOffset, tags, byteOrder, getBase64Image) {
             description: '' + dependentImage2EntryNumber
         };
 
-        const start = Math.min(Math.max(imageOffset, 0), bufferLength);
-        const end = Math.min(start + Math.max(imageSize, 0), bufferLength, start + remainingImageBytes);
+        const start = Math.min(imageOffset, bufferLength);
+        const end = Math.min(start + imageSize, bufferLength, start + remainingImageBytes);
         images[i].image = dataView.buffer.slice(byteOffset + start, byteOffset + end);
         remainingImageBytes -= end - start;
         if (getBase64Image) {
@@ -129,19 +129,20 @@ function addMpfImages(dataView, dataOffset, tags, byteOrder, getBase64Image) {
 }
 
 function getImageNumberValue(entries, offset, size, byteOrder) {
+    // << gives a signed number, >>> 0 makes the sum unsigned.
     if (byteOrder === ByteOrder.LITTLE_ENDIAN) {
         let value = 0;
         for (let i = 0; i < size; i++) {
             value += entries[offset + i] << (8 * i);
         }
-        return value;
+        return value >>> 0;
     }
 
     let value = 0;
     for (let i = 0; i < size; i++) {
         value += entries[offset + i] << (8 * (size - 1 - i));
     }
-    return value;
+    return value >>> 0;
 }
 
 function getImageFlags(attributes) {
