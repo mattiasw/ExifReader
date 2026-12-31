@@ -212,7 +212,8 @@ function requireNodeGet(url) {
  * @param {{start?: number, end?: number, totalSize?: number}} [options]
  *        Pass `totalSize` (a previously-`stat`-ed size) to skip the
  *        `fs.stat` call on subsequent reads of the same file.
- * @returns {Promise<{buffer: Buffer, totalSize: number}>}
+ * @returns {Promise<{buffer: Buffer, totalSize: number}>} If the file ends before the range does, `buffer` holds
+ *          only the bytes that were there and `totalSize` is the position where the read stopped.
  */
 export function readLocalFileRange(filename, {start = 0, end, totalSize} = {}) {
     return new Promise((resolve, reject) => {
@@ -235,14 +236,29 @@ export function readLocalFileRange(filename, {start = 0, end, totalSize} = {}) {
                 if (size === 0) {
                     return fs.close(fd, (closeErr) => finishLocalRead(filename, closeErr, buffer, total, resolve));
                 }
-                fs.read(fd, {buffer, length: size, position: effectiveStart}, (readErr) => {
+                readRange(fs, fd, buffer, effectiveStart, (readErr, bytesRead) => {
                     if (readErr) {
                         return fs.close(fd, () => reject(readErr));
                     }
-                    fs.close(fd, (closeErr) => finishLocalRead(filename, closeErr, buffer, total, resolve));
+                    const actualSize = bytesRead < size ? effectiveStart + bytesRead : total;
+                    fs.close(fd, (closeErr) => finishLocalRead(filename, closeErr, buffer.subarray(0, bytesRead), actualSize, resolve));
                 });
             });
         });
+    });
+}
+
+function readRange(fs, fd, buffer, start, callback, offset = 0) {
+    const options = {buffer, offset, length: buffer.length - offset, position: start + offset};
+    fs.read(fd, options, (err, bytesRead) => {
+        if (err) {
+            return callback(err);
+        }
+        const nextOffset = offset + bytesRead;
+        if (bytesRead === 0 || nextOffset === buffer.length) {
+            return callback(null, nextOffset);
+        }
+        readRange(fs, fd, buffer, start, callback, nextOffset);
     });
 }
 

@@ -27,4 +27,19 @@ describe('iptc-tag-names-descriptions', () => {
     it('describes a Record 2 destination as its text', () => {
         expect(Descriptions.getRecord2DestinationDescription(getCharacterArray('Paris'))).to.equal('Paris');
     });
+
+    it('decodes unsigned 4-byte and 5-byte IPTC size values without 32-bit overflow', () => {
+        const formatters = [
+            Descriptions.getMaxSubfileSizeDescription,
+            Descriptions.getObjectDataSizeAnnouncedDescription,
+            Descriptions.getMaximumObjectDataSizeDescription,
+        ];
+
+        for (const format of formatters) {
+            expect(format([0x00, 0x00, 0x01, 0x00])).to.equal('256');
+            expect(format([0x80, 0x00, 0x00, 0x00])).to.equal('2147483648');
+            expect(format([0xff, 0xff, 0xff, 0xff])).to.equal('4294967295');
+            expect(format([0x01, 0x00, 0x00, 0x00, 0x00])).to.equal('4294967296');
+        }
+    });
 });

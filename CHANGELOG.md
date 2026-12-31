@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Reading a local file in Node.js no longer replaces missing bytes with zeros
+  when the file system returns fewer bytes than requested in one read.
+- The descriptions of the IPTC tags `Max Subfile Size`,
+  `ObjectData Size Announced` and `Maximum ObjectData Size` are correct for
+  values of 2147483648 or more. They were negative or too small.
+- `GrayResponseUnit` values `2` to `5` are described as `0.01`, `0.001`,
+  `0.0001` and `0.00001`, as in TIFF 6.0. Each description was ten times too
+  small.
 - The XMP tags are read when the XMP is wrapped in `x:xapmeta`, the name that
   the XMP specification of 2001 has for `x:xmpmeta` and that files saved by
   Photoshop 7 use. No XMP tag was returned for such a file. As for other XMP,
