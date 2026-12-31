@@ -212,7 +212,8 @@ function requireNodeGet(url) {
  * @param {{start?: number, end?: number, totalSize?: number}} [options]
  *        Pass `totalSize` (a previously-`stat`-ed size) to skip the
  *        `fs.stat` call on subsequent reads of the same file.
- * @returns {Promise<{buffer: Buffer, totalSize: number}>}
+ * @returns {Promise<{buffer: Buffer, totalSize: number}>} If the file ends before the range does, `buffer` holds
+ *          only the bytes that were there and `totalSize` is the position where the read stopped.
  */
 export function readLocalFileRange(filename, {start = 0, end, totalSize} = {}) {
     return new Promise((resolve, reject) => {
