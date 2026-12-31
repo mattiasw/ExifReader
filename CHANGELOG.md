@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Reading a local file in Node.js no longer replaces missing bytes with zeros
+  when the file system returns fewer bytes than requested in one read.
+
 ## [4.60.1] - 2026-12-28
 
 ### Fixed
