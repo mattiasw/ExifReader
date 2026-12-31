@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Reading a local file in Node.js no longer replaces missing bytes with zeros
   when the file system returns fewer bytes than requested in one read.
+- The descriptions of the IPTC tags `Max Subfile Size`,
+  `ObjectData Size Announced` and `Maximum ObjectData Size` are correct for
+  values of 2147483648 or more. They were negative or too small.
 
 ## [4.60.1] - 2026-12-28
 
