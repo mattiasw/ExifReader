@@ -29,9 +29,10 @@ describe('tag-names-0th-ifd', () => {
 
     it('should have tag OldSubfileType', () => {
         expect(TagNames0thIfd[0x00ff].name).to.equal('OldSubfileType');
-        expect(TagNames0thIfd[0x00ff].description(0x0)).to.equal('Full-resolution image');
-        expect(TagNames0thIfd[0x00ff].description(0x1)).to.equal('Reduced-resolution image');
-        expect(TagNames0thIfd[0x00ff].description(0x2)).to.equal('Single page of multi-page image');
+        expect(TagNames0thIfd[0x00ff].description(0x0)).to.equal('Unknown');
+        expect(TagNames0thIfd[0x00ff].description(0x1)).to.equal('Full-resolution image');
+        expect(TagNames0thIfd[0x00ff].description(0x2)).to.equal('Reduced-resolution image');
+        expect(TagNames0thIfd[0x00ff].description(0x3)).to.equal('Single page of multi-page image');
         expect(TagNames0thIfd[0x00ff].description(0xab)).to.equal('Unknown');
     });
 

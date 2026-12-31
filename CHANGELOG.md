@@ -34,6 +34,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ImageSize` and `ImageOffset` of the MPF `Images` are read as unsigned
   numbers. A value of 2 GiB or more could be negative, which gave an empty or
   wrong `image` and left the image out of `metadataRange`.
+- `OldSubfileType` values `1`, `2` and `3` are described as in TIFF 6.0. Each
+  description was one value off: `1`, a full-resolution image, was described as
+  `Reduced-resolution image`. The value `0`, which TIFF 6.0 does not define, is
+  `Unknown`.
 
 ## [4.60.1] - 2026-12-28
 
