@@ -17,6 +17,9 @@ import {
     HTTP_STATUS_OK, HTTP_STATUS_SUCCESS_MAX, HTTP_STATUS_RANGE_NOT_SATISFIABLE,
 } from './fetch-range.js';
 
+// fs.read keeps its length as a signed 32-bit integer.
+const MAX_READ_LENGTH = 1024 * 1024 * 1024;
+
 export function isFilePathOrURL(data) {
     return typeof data === 'string';
 }
@@ -213,7 +216,8 @@ function requireNodeGet(url) {
  *        Pass `totalSize` (a previously-`stat`-ed size) to skip the
  *        `fs.stat` call on subsequent reads of the same file.
  * @returns {Promise<{buffer: Buffer, totalSize: number}>} If the file ends before the range does, `buffer` holds
- *          only the bytes that were there and `totalSize` is the position where the read stopped.
+ *          only the bytes that were there and `totalSize` is the position where the read stopped. Rejects when the range
+ *          does not fit in a `Buffer`.
  */
 export function readLocalFileRange(filename, {start = 0, end, totalSize} = {}) {
     return new Promise((resolve, reject) => {
@@ -225,20 +229,26 @@ export function readLocalFileRange(filename, {start = 0, end, totalSize} = {}) {
             if (openErr) {
                 return reject(openErr);
             }
+            const closeAndReject = (error) => fs.close(fd, () => reject(error));
             resolveTotalSize(fs, filename, totalSize, (statErr, total) => {
                 if (statErr) {
-                    return fs.close(fd, () => reject(statErr));
+                    return closeAndReject(statErr);
                 }
                 const effectiveEnd = (end === undefined || end === Infinity || end > total) ? total : end;
                 const effectiveStart = Math.min(Math.max(0, start), effectiveEnd);
                 const size = effectiveEnd - effectiveStart;
-                const buffer = Buffer.alloc(size);
+                let buffer;
+                try {
+                    buffer = Buffer.alloc(size);
+                } catch (error) {
+                    return closeAndReject(error);
+                }
                 if (size === 0) {
                     return fs.close(fd, (closeErr) => finishLocalRead(filename, closeErr, buffer, total, resolve));
                 }
                 readRange(fs, fd, buffer, effectiveStart, (readErr, bytesRead) => {
                     if (readErr) {
-                        return fs.close(fd, () => reject(readErr));
+                        return closeAndReject(readErr);
                     }
                     const actualSize = bytesRead < size ? effectiveStart + bytesRead : total;
                     fs.close(fd, (closeErr) => finishLocalRead(filename, closeErr, buffer.subarray(0, bytesRead), actualSize, resolve));
@@ -249,8 +259,14 @@ export function readLocalFileRange(filename, {start = 0, end, totalSize} = {}) {
 }
 
 function readRange(fs, fd, buffer, start, callback, offset = 0) {
-    const options = {buffer, offset, length: buffer.length - offset, position: start + offset};
-    fs.read(fd, options, (err, bytesRead) => {
+    const length = Math.min(buffer.length - offset, MAX_READ_LENGTH);
+    try {
+        fs.read(fd, {buffer, offset, length, position: start + offset}, onRead);
+    } catch (error) {
+        callback(error);
+    }
+
+    function onRead(err, bytesRead) {
         if (err) {
             return callback(err);
         }
@@ -259,7 +275,7 @@ function readRange(fs, fd, buffer, start, callback, offset = 0) {
             return callback(null, nextOffset);
         }
         readRange(fs, fd, buffer, start, callback, nextOffset);
-    });
+    }
 }
 
 function resolveTotalSize(fs, filename, totalSize, cb) {
