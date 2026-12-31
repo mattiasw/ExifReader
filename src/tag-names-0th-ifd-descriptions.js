@@ -106,7 +106,7 @@ export function getGrayResponseUnitDescription(value) {
         2: '0.01',
         3: '0.001',
         4: '0.0001',
-        5: '1e-05'
+        5: '0.00001'
     }, value);
 }
 
