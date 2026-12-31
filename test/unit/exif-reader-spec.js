@@ -369,7 +369,7 @@ describe('exif-reader', function () {
                     read(fd, {buffer}, callback) {
                         if (fd === FILE_DESCRIPTOR) {
                             buffer.write(IMAGE);
-                            callback(undefined);
+                            callback(undefined, buffer.length);
                         } else {
                             callback('Error.');
                         }
@@ -4781,7 +4781,7 @@ describe('exif-reader', function () {
                                 } else {
                                     buffer.fill(0x42);
                                 }
-                                callback(undefined);
+                                callback(undefined, length);
                             },
                             close(_fd, callback) {
                                 fsCalls.close++;
