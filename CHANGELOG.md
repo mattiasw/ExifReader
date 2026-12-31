@@ -31,6 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the process with an error that could not be caught, or gives only part of
   the file. If a `Buffer` for the file cannot be allocated, the promise is
   rejected.
+- `ImageSize` and `ImageOffset` of the MPF `Images` are read as unsigned
+  numbers. A value of 2 GiB or more could be negative, which gave an empty or
+  wrong `image` and left the image out of `metadataRange`.
 
 ## [4.60.1] - 2026-12-28
 

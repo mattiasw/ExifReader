@@ -258,14 +258,14 @@ describe('mpf-tags', () => {
         }
     });
 
-    it('should give an empty image for a negative image size instead of a from-the-end slice', () => {
-        const dataView = buildMpfDataView([{size: -1, offset: 0}], getStringValueFromArray(Array(100).fill(0x41)));
+    it('should read an image size with the top bit set as unsigned and clamp the image to the data', () => {
+        const dataView = buildMpfDataView([{size: 0xffffffff, offset: 0}], getStringValueFromArray(Array(100).fill(0x41)));
 
         const tags = MpfTags.read(dataView, 0, false, false, undefined, undefined, getBase64Image);
 
-        expect(tags['Images'][0].ImageSize.value).to.equal(-1);
-        expect(tags['Images'][0].image.byteLength).to.equal(0);
-        expect(tags['Images'][0].base64).to.equal('');
+        expect(tags['Images'][0].ImageSize).to.deep.equal({value: 4294967295, description: '4294967295'});
+        expect(tags['Images'][0].image).to.deep.equal(dataView.buffer);
+        expect(tags['Images'][0].base64).to.equal(getBase64Image(tags['Images'][0].image));
     });
 
     it('should define no base64 property without a base64 helper', () => {
@@ -277,18 +277,106 @@ describe('mpf-tags', () => {
         expect(Object.keys(tags['Images'][0])).to.not.include('base64');
     });
 
-    it('should clamp a negative image offset to the start of the buffer instead of a from-the-end slice', () => {
+    it('should read an image offset with the top bit set as unsigned and give an empty image', () => {
         const entries = [
             {size: 0, offset: 0},
-            {size: 0x7fffffff, offset: -5},
+            {size: 0x7fffffff, offset: 0xfffffffb},
         ];
+        const dataView = buildMpfDataView(entries, getStringValueFromArray(Array(100).fill(0x41)));
+
+        const tags = MpfTags.read(dataView, 0);
+
+        expect(tags['Images'][1].ImageOffset).to.deep.equal({value: 4294967291, description: '4294967291'});
+        expect(tags['Images'][1].image.byteLength).to.equal(0);
+    });
+
+    it('should not let an image offset past the end of the data change the copy budget', () => {
+        const entries = [
+            {size: 0, offset: 0},
+            {size: 0x7fffffff, offset: 0xfffffffb},
+        ];
+        for (let i = 0; i < 9; i++) {
+            entries.push({size: 0x7fffffff, offset: 0});
+        }
         const dataView = buildMpfDataView(entries, getStringValueFromArray(Array(100).fill(0x41)));
         const bufferLength = dataView.buffer.byteLength;
 
         const tags = MpfTags.read(dataView, 0);
 
-        expect(tags['Images'][1].ImageOffset.value).to.equal(-5);
-        expect(tags['Images'][1].image).to.deep.equal(dataView.buffer.slice(0, bufferLength));
+        expect(tags['Images'].map(({image}) => image.byteLength)).to.deep.equal(
+            [0, 0, ...Array(8).fill(bufferLength), 0]
+        );
+    });
+
+    it('should read the image fields of a little-endian file as unsigned', () => {
+        const dataView = getDataView(
+            'II\x2a\x00' // Byte order (little-endian) + magic
+            + '\x08\x00\x00\x00' // IFD offset
+            + '\x01\x00' // Field count
+            + '\x02\xb0' // Tag (MPEntry)
+            + '\x07\x00' // Tag type (UNDEFINED)
+            + '\x20\x00\x00\x00' // Count
+            + '\x1a\x00\x00\x00' // Value offset
+            + '\x00\x00\x00\x00' // Next IFD
+
+            // Entry #1
+            + '\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'
+
+            // Entry #2
+            + '\x00\x00\x03\x20' // Individual Image Attribute
+            + '\x01\x02\x03\x84' // Individual Image Size
+            + '\x05\x06\x07\x88' // Individual Image Data Offset
+            + '\x01\x02' // Dependent Image 1 Entry Number
+            + '\x03\x04' // Dependent Image 2 Entry Number
+        );
+
+        const tags = MpfTags.read(dataView, 0);
+
+        expect(tags['Images']).to.have.lengthOf(2);
+        expect(tags['Images'][1].ImageType.value).to.equal(0x30000);
+        expect(tags['Images'][1].ImageSize).to.deep.equal({value: 2214789633, description: '2214789633'});
+        expect(tags['Images'][1].ImageOffset).to.deep.equal({value: 2282161669, description: '2282161669'});
+        expect(tags['Images'][1].DependentImage1EntryNumber).to.deep.equal({value: 513, description: '513'});
+        expect(tags['Images'][1].DependentImage2EntryNumber).to.deep.equal({value: 1027, description: '1027'});
+    });
+
+    it('should read the missing octets of a truncated last entry as zero', () => {
+        const dataView = buildMpfDataView([{}, {size: 0x8001ffff, offset: 0x01020304, dependent1: 5, dependent2: 6}]);
+        dataView.setUint32(14, 16 + 6); // Count, ends in the middle of the size of the second entry.
+
+        const tags = MpfTags.read(dataView, 0);
+
+        expect(tags['Images']).to.have.lengthOf(2);
+        expect(tags['Images'][1].ImageSize).to.deep.equal({value: 2147549184, description: '2147549184'});
+        expect(tags['Images'][1].ImageOffset).to.deep.equal({value: 0, description: '0'});
+        expect(tags['Images'][1].DependentImage1EntryNumber).to.deep.equal({value: 0, description: '0'});
+        expect(tags['Images'][1].DependentImage2EntryNumber).to.deep.equal({value: 0, description: '0'});
+    });
+
+    it('should read the image attributes when the top bit is set', () => {
+        const dataView = buildMpfDataView([{attributes: 0x80030000}]);
+
+        const tags = MpfTags.read(dataView, 0);
+
+        expect(tags['Images'][0].ImageFlags).to.deep.equal({value: [1, 0, 0], description: 'Dependent Parent Image'});
+        expect(tags['Images'][0].ImageFormat).to.deep.equal({value: 0, description: 'JPEG'});
+        expect(tags['Images'][0].ImageType).to.deep.equal({value: 0x30000, description: 'Baseline MP Primary Image'});
+    });
+
+    it('should keep the image size and the image in bounds when MPEntry is not made of octets', () => {
+        const dataView = buildMpfDataView(
+            [{}, {dependent1: 0xffff, dependent2: 0xffff}],
+            getStringValueFromArray(Array(100).fill(0x41))
+        );
+        dataView.setUint16(12, 9); // Tag type (SLONG)
+        dataView.setUint32(14, 8); // Count, the same 32 bytes. The last element is -1.
+
+        const tags = MpfTags.read(dataView, 0);
+
+        expect(tags['Images']).to.have.lengthOf(1);
+        const imageSize = tags['Images'][0].ImageSize.value;
+        expect(imageSize).to.be.within(0, 0xffffffff);
+        expect(tags['Images'][0].image.byteLength).to.equal(Math.min(imageSize, dataView.buffer.byteLength));
     });
 
     it('should slice extracted images relative to the DataView when it has a non-zero byteOffset', () => {
