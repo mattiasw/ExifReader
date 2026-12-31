@@ -22,9 +22,9 @@ export function getSubfileTypeDescription(value) {
 
 export function getOldSubfileTypeDescription(value) {
     return getTableDescription({
-        0: 'Full-resolution image',
-        1: 'Reduced-resolution image',
-        2: 'Single page of multi-page image'
+        1: 'Full-resolution image',
+        2: 'Reduced-resolution image',
+        3: 'Single page of multi-page image'
     }, value);
 }
 
