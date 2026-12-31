@@ -238,27 +238,15 @@ export function getSizeModeDescription(value) {
 }
 
 export function getMaxSubfileSizeDescription(value) {
-    let n = 0;
-    for (let i = 0; i < value.length; i++) {
-        n = (n << 8) + value[i];
-    }
-    return n.toString();
+    return getUnsignedIntegerDescription(value);
 }
 
 export function getObjectDataSizeAnnouncedDescription(value) {
-    let n = 0;
-    for (let i = 0; i < value.length; i++) {
-        n = (n << 8) + value[i];
-    }
-    return n.toString();
+    return getUnsignedIntegerDescription(value);
 }
 
 export function getMaximumObjectDataSizeDescription(value) {
-    let n = 0;
-    for (let i = 0; i < value.length; i++) {
-        n = (n << 8) + value[i];
-    }
-    return n.toString();
+    return getUnsignedIntegerDescription(value);
 }
 
 export function getCreationDate(value) {
@@ -332,4 +320,12 @@ function getBinaryNumber(value) {
 
 function isAsciiDigit(octet) {
     return octet >= 0x30 && octet <= 0x39;
+}
+
+function getUnsignedIntegerDescription(value) {
+    let n = 0;
+    for (let i = 0; i < value.length; i++) {
+        n = n * 256 + value[i];
+    }
+    return n.toString();
 }

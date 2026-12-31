@@ -621,9 +621,9 @@ Notes and limitations:
   the `jxlc`/`jxlp` codestream box (encoded image data, not metadata).
 - `complete: true` means ExifReader did not detect truncation. For JPEG and
   PNG it observed `SOS` or `IEND`, for standalone XMP it observed an
-  `<?xpacket end=?>` or `</x:xmpmeta>` token, for WebP it walked the chunks
-  up to the end the RIFF header declares or the VP8X chunk declares no Exif
-  or XMP. For other formats it is
+  `<?xpacket end=?>`, `</x:xmpmeta>` or `</x:xapmeta>` token, for WebP it
+  walked the chunks up to the end the RIFF header declares or the VP8X chunk
+  declares no Exif or XMP. For other formats it is
   best-effort, a buffer ending cleanly between metadata segments can still
   report `complete: true`. Non-standard trailers (JPEG-XT, post-SOS markers)
   are never detected. Note the converse: re-parsing a slice produced by

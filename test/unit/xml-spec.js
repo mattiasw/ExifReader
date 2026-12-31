@@ -48,6 +48,13 @@ describe('xml', () => {
             expect(ranges.truncated).to.equal(false);
         });
 
+        it('should not mark truncated when the buffer ends with </x:xapmeta>', () => {
+            const xml = '<?xpacket begin=""?><x:xapmeta xmlns:x="adobe:ns:meta/"></x:xapmeta>';
+            const ranges = [];
+            Xml.findOffsets(getDataView(xml), ranges);
+            expect(ranges.truncated).to.equal(false);
+        });
+
         it('should tolerate trailing whitespace before the xpacket end marker', () => {
             const xml = '<?xpacket begin=""?><x:xmpmeta xmlns:x="adobe:ns:meta/"></x:xmpmeta><?xpacket end="r"?>\n\n  \r\n';
             const ranges = [];

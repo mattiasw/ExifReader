@@ -240,7 +240,7 @@ function getRDF(node) {
     const childNodes = node.childNodes;
 
     for (let i = 0; i < childNodes.length; i++) {
-        if (childNodes[i].tagName === 'x:xmpmeta') {
+        if (isMetaElement(childNodes[i])) {
             return getRDF(childNodes[i]);
         }
         if (childNodes[i].tagName === 'rdf:RDF') {
@@ -249,6 +249,11 @@ function getRDF(node) {
     }
 
     throw new Error();
+}
+
+// XMP 1.5 (2001) named the element x:xapmeta.
+function isMetaElement(node) {
+    return node.tagName === 'x:xmpmeta' || node.tagName === 'x:xapmeta';
 }
 
 function convertToObject(node, isTopNode, decodeValue) {
