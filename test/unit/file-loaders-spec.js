@@ -559,6 +559,37 @@ describe('file-loaders', () => {
             expect(totalSize).to.equal(12);
         });
 
+        it('should reject and close the file when a read after the first fails', async () => {
+            const readError = new Error('EIO');
+            let readCount = 0;
+            let closeCount = 0;
+            global.__non_webpack_require__ = () => ({
+                ...fs,
+                read(fd, options, callback) {
+                    readCount++;
+                    if (readCount === 2) {
+                        callback(readError, 0, options.buffer);
+                    } else {
+                        fs.read(fd, {...options, length: 3}, callback);
+                    }
+                },
+                close(fd, callback) {
+                    closeCount++;
+                    fs.close(fd, callback);
+                }
+            });
+
+            let error;
+            try {
+                await readLocalFileRange(filename);
+            } catch (rejection) {
+                error = rejection;
+            }
+
+            expect(error).to.equal(readError);
+            expect(closeCount).to.equal(1);
+        });
+
         it('should read the first bytes up to a fractional length rounded down', async () => {
             const buffer = await loadFile(filename, {length: 10.7});
 
