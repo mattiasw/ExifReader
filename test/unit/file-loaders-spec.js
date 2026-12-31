@@ -550,6 +550,98 @@ describe('file-loaders', () => {
             expect(buffer).to.deep.equal(fileBytes.subarray(5, 15));
         });
 
+        it('should read a file of more than 1 GiB in several requests', async () => {
+            const GIB = 2 ** 30;
+            const requests = [];
+            global.__non_webpack_require__ = () => ({
+                ...fs,
+                stat(_, callback) {
+                    callback(null, {size: GIB + 1});
+                },
+                read(fd, {length, position}, callback) {
+                    requests.push({length, position});
+                    callback(null, length);
+                }
+            });
+            const restoreAlloc = swapProperties(Buffer, {
+                alloc: (length) => ({length, subarray: (start, end) => ({length: end - start})})
+            });
+
+            try {
+                const {buffer, totalSize} = await readLocalFileRange(filename);
+
+                expect(requests).to.deep.equal([{length: GIB, position: 0}, {length: 1, position: GIB}]);
+                expect(buffer.length).to.equal(GIB + 1);
+                expect(totalSize).to.equal(GIB + 1);
+            } finally {
+                restoreAlloc();
+            }
+        });
+
+        it('should reject with the error of a failing stat and close the file', async () => {
+            const statError = new Error('EIO');
+            let closeCount = 0;
+            global.__non_webpack_require__ = () => ({
+                ...fs,
+                stat(_, callback) {
+                    callback(statError);
+                },
+                close(fd, callback) {
+                    closeCount++;
+                    fs.close(fd, callback);
+                }
+            });
+
+            const error = await readLocalFileRange(filename).catch((rejection) => rejection);
+
+            expect(error).to.equal(statError);
+            expect(closeCount).to.equal(1);
+        });
+
+        it('should reject and close the file when it does not fit in a Buffer', async () => {
+            let closeCount = 0;
+            global.__non_webpack_require__ = () => ({
+                ...fs,
+                stat(_, callback) {
+                    callback(null, {size: 2 ** 53});
+                },
+                close(fd, callback) {
+                    closeCount++;
+                    fs.close(fd, callback);
+                }
+            });
+
+            const error = await readLocalFileRange(filename).catch((rejection) => rejection);
+
+            expect(error).to.be.an.instanceOf(RangeError);
+            expect(closeCount).to.equal(1);
+        });
+
+        it('should reject and close the file when a read after the first throws', async () => {
+            const readError = new Error('ERR_OUT_OF_RANGE');
+            let readCount = 0;
+            let closeCount = 0;
+            global.__non_webpack_require__ = () => ({
+                ...fs,
+                read(fd, options, callback) {
+                    readCount++;
+                    if (readCount === 2) {
+                        throw readError;
+                    }
+                    fs.read(fd, {...options, length: 3}, callback);
+                },
+                close(fd, callback) {
+                    closeCount++;
+                    fs.close(fd, callback);
+                }
+            });
+
+            const error = await readLocalFileRange(filename).catch((rejection) => rejection);
+
+            expect(error).to.equal(readError);
+            expect(closeCount).to.equal(1);
+        });
+
         it('should stop at EOF without padding if the file has shrunk', async () => {
             fs.truncateSync(filename, 12);
 

@@ -27,6 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   value has no names, as in `IPTC:15000000`. It was `undefined`, or empty for
   `IPTC:15000000:::`. An empty name is skipped, so `IPTC:15054000::Soccer` is
   described as `Soccer` instead of `/Soccer`.
+- Loading a local file of 2 GiB or more by its path in Node.js no longer ends
+  the process with an error that could not be caught, or gives only part of
+  the file. If a `Buffer` for the file cannot be allocated, the promise is
+  rejected.
 
 ## [4.60.1] - 2026-12-28
 
