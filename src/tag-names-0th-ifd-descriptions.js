@@ -103,10 +103,10 @@ export function getYPositionDescription(value) {
 export function getGrayResponseUnitDescription(value) {
     return getTableDescription({
         1: '0.1',
-        2: '0.001',
-        3: '0.0001',
-        4: '1e-05',
-        5: '1e-06'
+        2: '0.01',
+        3: '0.001',
+        4: '0.0001',
+        5: '0.00001'
     }, value);
 }
 
