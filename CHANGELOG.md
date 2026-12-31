@@ -9,10 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- The IPTC `Max Subfile Size`, `ObjectData Size Announced` and
-  `Maximum ObjectData Size` descriptions decode unsigned multi-byte values
-  without 32-bit signed shift overflow, so values of 2 GiB or more are no
-  longer negative or truncated.
+- The descriptions of the IPTC tags `Max Subfile Size`,
+  `ObjectData Size Announced` and `Maximum ObjectData Size` are correct for
+  values of 2147483648 or more. They were negative or too small.
 
 ## [4.60.1] - 2026-12-28
 
