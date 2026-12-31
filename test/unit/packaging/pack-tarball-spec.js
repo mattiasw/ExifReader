@@ -3,7 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 import {expect} from 'chai';
-import {packEntries} from '../packaging/pack-tarball.js';
+import {packEntries} from '../../packaging/pack-tarball.js';
 
 describe('pack-tarball', () => {
     it('keeps the array that npm 11 and earlier return from pack --json', () => {
