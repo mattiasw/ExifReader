@@ -2,6 +2,10 @@
 
 <!-- Describe what the change does and why it's needed. If it's related to an issue, link to it. If it adds or changes a tag, a value or a description, name the specification and section it is based on. -->
 
+### How did you run into this?
+
+<!-- Attach an image if you can. -->
+
 ### Checklist
 
 - [ ] `dist/` is rebuilt with `npm run build` and committed.
