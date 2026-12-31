@@ -12,11 +12,12 @@ export default {
 const XML_MARKER_OFFSET = 0;
 const XML_MARKER = '<?xpacket begin';
 
-// Closing markers for an XMP packet. `</x:xmpmeta>` covers XMP without an
-// xpacket wrapper.
+// Closing markers for an XMP packet. `</x:xmpmeta>`, which XMP 1.5 (2001)
+// named `</x:xapmeta>`, covers a packet without an xpacket trailer.
 const XMP_END_PATTERNS = [
     '<?xpacket end=',
     '</x:xmpmeta>',
+    '</x:xapmeta>',
 ];
 
 /**

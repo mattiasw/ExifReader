@@ -17,6 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `GrayResponseUnit` values `2` to `5` are described as `0.01`, `0.001`,
   `0.0001` and `0.00001`, as in TIFF 6.0. Each description was ten times too
   small.
+- The XMP tags are read when the XMP is wrapped in `x:xapmeta`, the name that
+  the XMP specification of 2001 has for `x:xmpmeta` and that files saved by
+  Photoshop 7 use. No XMP tag was returned for such a file. As for other XMP,
+  a tag from it replaces an Exif or IPTC tag of the same name unless
+  `expanded: true` is passed. A standalone XMP file without an xpacket trailer
+  is reported as complete in `metadataRange` when it has `</x:xapmeta>`.
 
 ## [4.60.1] - 2026-12-28
 

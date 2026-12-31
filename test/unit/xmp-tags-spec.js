@@ -1454,6 +1454,22 @@ describe('xmp-tags', function () {
                 expect(tags['MyXMPTag'].value).to.equal('4711');
             });
 
+            it('should be able to handle an x:xapmeta element, the older name of x:xmpmeta', () => {
+                const xmlString = `<x:xapmeta xmlns:x="adobe:ns:meta/" x:xaptk="XMP toolkit 2.8.2-33, framework 1.5">
+                    ${getXmlString('<rdf:Description xmlns:xmp="http://ns.example.com/xmp" xmp:MyXMPTag="4711"></rdf:Description>')}
+                </x:xapmeta>`;
+                const dataView = getDataView(xmlString);
+                const tags = read(dataView, [{dataOffset: 0, length: xmlString.length}], domParser);
+                expect(tags).to.deep.equal({
+                    _raw: xmlString,
+                    MyXMPTag: {
+                        value: '4711',
+                        attributes: {},
+                        description: '4711'
+                    }
+                });
+            });
+
             it('should be able to handle multiple chunks where all after the first are parts of a single one', function () {
                 const xmlString0 = getXmlString(`
                     <rdf:Description xmlns:xmp="http://ns.example.com/xmp" xmp:MyXMPTag0="4711">
