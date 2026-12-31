@@ -10,7 +10,8 @@ const ROOT_PATH = path.join(__dirname, '..', '..');
 const PACK_TIMEOUT_MS = 60000;
 
 module.exports = {
-    packAndExtract
+    packAndExtract,
+    packEntries
 };
 
 /**
@@ -76,10 +77,15 @@ function packTarball(directory) {
             }
         }
     ).toString();
-    const [packResult] = JSON.parse(output);
+    const [packResult] = packEntries(JSON.parse(output));
     return {
         directory: packDestination,
         tarballName: packResult.filename,
         files: packResult.files.map((file) => file.path)
     };
+}
+
+// npm 12 returns one object keyed by package name; npm 11 and earlier return an array.
+function packEntries(packOutput) {
+    return Array.isArray(packOutput) ? packOutput : Object.values(packOutput);
 }
