@@ -729,7 +729,7 @@ describe('cli', () => {
 
             it('names an entry of a directory that cannot be read and analyzes the rest', async () => {
                 const broken = path.join(directory, 'samples', 'broken.jpg');
-                fs.symlinkSync(path.join(directory, 'nowhere'), broken);
+                fs.symlinkSync(path.join(directory, 'nowhere'), broken, 'junction');
                 const {deps, calls} = imageDeps();
                 await run(['node', 'cli', 'analyze', 'samples'], deps);
                 expect(calls.error[0].startsWith(`Skipped ${broken}: ENOENT`)).to.equal(true);

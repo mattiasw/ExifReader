@@ -722,25 +722,36 @@ describe('analyze', () => {
             expect(() => collectImagePaths([missing], fs)).to.throw(missing);
         });
 
-        it('follows a symlinked file and directory', () => {
+        it('follows a symlinked directory', () => {
             const target = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'exifreader-analyze-target-')));
             try {
                 fs.writeFileSync(path.join(target, 'linked.jpg'), '');
-                fs.symlinkSync(target, path.join(directory, 'linked-dir'));
-                fs.symlinkSync(path.join(target, 'linked.jpg'), path.join(directory, 'linked-file.jpg'));
-                expect(collectImagePaths([directory], fs).paths).to.deep.equal([
-                    path.join(directory, 'linked-dir', 'linked.jpg'),
-                    path.join(directory, 'linked-file.jpg')
-                ]);
+                fs.symlinkSync(target, path.join(directory, 'linked-dir'), 'junction');
+                expect(collectImagePaths([directory], fs).paths).to.deep.equal([path.join(directory, 'linked-dir', 'linked.jpg')]);
             } finally {
                 fs.rmSync(target, {recursive: true, force: true});
             }
         });
 
+        it('follows a symlinked file', function () {
+            const file = write('a.jpg');
+            const link = path.join(directory, 'linked-file.jpg');
+            try {
+                fs.symlinkSync(file, link);
+            } catch (error) {
+                // Windows needs a special right for a link to a file, and a junction can only point to a directory.
+                if (process.platform === 'win32' && error.code === 'EPERM') {
+                    this.skip();
+                }
+                throw error;
+            }
+            expect(collectImagePaths([directory], fs).paths).to.deep.equal([file, link]);
+        });
+
         it('skips a broken symlink met during the walk and keeps going', () => {
             const file = write('a.jpg');
             const broken = path.join(directory, 'broken.jpg');
-            fs.symlinkSync(path.join(directory, 'nowhere'), broken);
+            fs.symlinkSync(path.join(directory, 'nowhere'), broken, 'junction');
             const result = collectImagePaths([directory], fs);
             expect(result.paths).to.deep.equal([file]);
             expect(result.skipped).to.have.lengthOf(1);
@@ -767,7 +778,7 @@ describe('analyze', () => {
 
         it('does not walk a directory again through a symlink cycle', () => {
             const file = write('sub/a.jpg');
-            fs.symlinkSync('..', path.join(directory, 'sub', 'up'));
+            fs.symlinkSync('..', path.join(directory, 'sub', 'up'), 'junction');
             expect(collectImagePaths([directory], fs)).to.deep.equal({paths: [file], skipped: []});
         });
 
