@@ -726,8 +726,20 @@ describe('tag-names-exif-ifd', () => {
             expect(describePattern([0, 2, 0, 2, 1, 0, 2, 1], ByteOrder.LITTLE_ENDIAN)).to.equal('Green, Red; Blue, Green');
         });
 
-        function describePattern(value, byteOrder = ByteOrder.BIG_ENDIAN) {
-            return TagNamesExifIfd[0xa302].description(value, byteOrder);
+        for (const type of ['BYTE', 'SBYTE', 'UNDEFINED']) {
+            it(`should describe a value of type ${type}, whose items are the bytes of the pattern`, () => {
+                expect(describePattern([0, 2, 0, 2, 1, 0, 2, 1], ByteOrder.BIG_ENDIAN, type)).to.equal('Green, Red; Blue, Green');
+            });
+        }
+
+        for (const type of ['SHORT', 'LONG', 'SSHORT', 'SLONG', 'FLOAT', 'DOUBLE', 'IFD']) {
+            it(`should keep the raw description for a value of type ${type}, whose items are not bytes`, () => {
+                expect(describePattern([0, 2, 0, 2, 1, 0, 2, 1], ByteOrder.BIG_ENDIAN, type)).to.equal(RAW_DESCRIPTION);
+            });
+        }
+
+        function describePattern(value, byteOrder = ByteOrder.BIG_ENDIAN, type = 'UNDEFINED') {
+            return TagNamesExifIfd[0xa302].description(value, byteOrder, Types.tagTypes[type]);
         }
     });
 

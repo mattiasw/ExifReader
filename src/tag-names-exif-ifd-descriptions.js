@@ -218,8 +218,8 @@ export function getSceneTypeDescription(value) {
     return 'Unknown';
 }
 
-export function getCFAPatternDescription(value, byteOrder) {
-    const pattern = getCFAPattern(value, byteOrder);
+export function getCFAPatternDescription(value, byteOrder, tagType) {
+    const pattern = getCFAPattern(value, byteOrder, tagType);
     if (!pattern) {
         return '[Raw CFA pattern table data]';
     }
@@ -241,8 +241,10 @@ export function getCFAPatternDescription(value, byteOrder) {
     return descriptions.join('; ');
 }
 
-function getCFAPattern(value, byteOrder) {
-    if (!Array.isArray(value) || value.length < 4 || !value.every(isByte)) {
+function getCFAPattern(value, byteOrder, tagType) {
+    // The items of a wider type are not the bytes in the file, also when each is
+    // small enough to look like one.
+    if (Types.typeSizes[tagType] !== 1 || !Array.isArray(value) || value.length < 4 || !value.every(isByte)) {
         return undefined;
     }
 
