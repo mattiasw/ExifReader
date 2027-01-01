@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The values that TIFF 6.0 defines for `Compression` and
+  `PhotometricInterpretation` are described in words instead of by their
+  number: `Compression` `2`, `3`, `4`, `5` and `32773`, and
+  `PhotometricInterpretation` `0`, `1`, `3`, `4`, `5` and `8`. An LZW compressed
+  image has `LZW` where it had `5`. It is the same for the XMP tags
+  `tiff:Compression` and `tiff:PhotometricInterpretation`.
+
 ### Fixed
 
 - Reading a local file in Node.js no longer replaces missing bytes with zeros
@@ -38,11 +47,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   description was one value off: `1`, a full-resolution image, was described as
   `Reduced-resolution image`. The value `0`, which TIFF 6.0 does not define, is
   `Unknown`.
-- All the values that TIFF 6.0 defines for `Compression` and
-  `PhotometricInterpretation` have a description. `Compression` had none for
-  `2`, `3`, `4`, `5` and `32773`, and `PhotometricInterpretation` had none for
-  `0`, `1`, `3`, `4`, `5` and `8`. The XMP tags of the same names had the number
-  as description.
 - `ResolutionUnit` with the value `1` is described as `No absolute unit`, as in
   TIFF 6.0, instead of `Unknown`. It is the same for the XMP tag.
 
