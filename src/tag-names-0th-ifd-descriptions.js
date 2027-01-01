@@ -31,7 +31,7 @@ export function getOldSubfileTypeDescription(value) {
 export function getCompressionDescription(value) {
     return findTableDescription({
         1: 'Uncompressed',
-        2: 'CCITT modified Huffman RLE',
+        2: 'CCITT 1D',
         3: 'CCITT T.4',
         4: 'CCITT T.6',
         5: 'LZW',

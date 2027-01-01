@@ -51,7 +51,7 @@ describe('tag-names-0th-ifd', () => {
     it('should have tag Compression', () => {
         expect(TagNames0thIfd[0x0103].name).to.equal('Compression');
         expect(TagNames0thIfd[0x0103].description(1)).to.equal('Uncompressed');
-        expect(TagNames0thIfd[0x0103].description(2)).to.equal('CCITT modified Huffman RLE');
+        expect(TagNames0thIfd[0x0103].description(2)).to.equal('CCITT 1D');
         expect(TagNames0thIfd[0x0103].description(3)).to.equal('CCITT T.4');
         expect(TagNames0thIfd[0x0103].description(4)).to.equal('CCITT T.6');
         expect(TagNames0thIfd[0x0103].description(5)).to.equal('LZW');
