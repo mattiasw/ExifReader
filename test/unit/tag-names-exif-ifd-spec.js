@@ -678,9 +678,101 @@ describe('tag-names-exif-ifd', () => {
         expect(TagNamesExifIfd[0xa301].description(4711)).to.equal('Unknown');
     });
 
-    it('should report correct name and description for CFAPattern', () => {
-        expect(TagNamesExifIfd[0xa302].name).to.equal('CFAPattern');
-        expect(TagNamesExifIfd[0xa302].description()).to.equal('[Raw CFA pattern table data]');
+    describe('CFAPattern', () => {
+        const RAW_DESCRIPTION = '[Raw CFA pattern table data]';
+
+        it('should have the tag name', () => {
+            expect(TagNamesExifIfd[0xa302].name).to.equal('CFAPattern');
+        });
+
+        it('should describe the example of the specification the same in both byte orders', () => {
+            expect(describePattern([0, 2, 0, 2, 1, 0, 2, 1], ByteOrder.BIG_ENDIAN)).to.equal('Green, Red; Blue, Green');
+            expect(describePattern([2, 0, 2, 0, 1, 0, 2, 1], ByteOrder.LITTLE_ENDIAN)).to.equal('Green, Red; Blue, Green');
+        });
+
+        it('should read the horizontal repeat unit before the vertical one', () => {
+            expect(describePattern([0, 3, 0, 2, 0, 1, 2, 3, 4, 5])).to.equal('Red, Green, Blue; Cyan, Magenta, Yellow');
+            expect(describePattern([0, 2, 0, 3, 0, 1, 2, 3, 4, 5])).to.equal('Red, Green; Blue, Cyan; Magenta, Yellow');
+        });
+
+        it('should describe a reserved color as unknown in its place', () => {
+            expect(describePattern([0, 2, 0, 1, 6, 7])).to.equal('White, Unknown');
+        });
+
+        it('should ignore bytes after the last color', () => {
+            expect(describePattern([0, 1, 0, 1, 1, 2, 2])).to.equal('Green');
+        });
+
+        it('should ignore items after the last color that are not bytes', () => {
+            const manyBytes = new Array(1000).fill(3);
+
+            for (const followingItems of [[256], ['1'], [...manyBytes, 256], [...manyBytes, '1']]) {
+                expect(describePattern([0, 2, 0, 2, 1, 0, 2, 1, ...followingItems])).to.equal('Green, Red; Blue, Green');
+            }
+        });
+
+        it('should describe a pattern of 256 colors', () => {
+            const row = new Array(16).fill('Green').join(', ');
+
+            expect(describePattern([0, 16, 0, 16, ...new Array(256).fill(1)])).to.equal(new Array(16).fill(row).join('; '));
+        });
+
+        it('should keep the raw description for a pattern of more than 256 colors', () => {
+            expect(describePattern([0, 1, 1, 1, ...new Array(257).fill(1)])).to.equal(RAW_DESCRIPTION);
+        });
+
+        it('should keep the raw description for more than 256 colors that would be fewer in the other byte order', () => {
+            expect(describePattern([1, 0, 1, 0, ...new Array(256 * 256).fill(1)])).to.equal(RAW_DESCRIPTION);
+        });
+
+        it('should keep the raw description when the value is not a complete pattern', () => {
+            for (const value of [
+                undefined,
+                7,
+                '<faulty value>',
+                [],
+                [0, 2, 0],
+                [0, 2, 0, 2, 1, 0, 2],
+                [0, 0, 0, 2, 1, 0, 2, 1],
+                [0, 2, 0, 0, 1, 0, 2, 1],
+                [0xff, 0xff, 0xff, 0xff, 1, 0, 2, 1],
+                [0, 2, 0, 2, 1, 0, 2, 256],
+                [0, 2, 0, 2, 1, 0, 2, '1'],
+                [256, 2, 0, 2, 1, 0, 2, 1],
+                ['0', 2, 0, 2, 1, 0, 2, 1]
+            ]) {
+                expect(describePattern(value), JSON.stringify(value)).to.equal(RAW_DESCRIPTION);
+            }
+        });
+
+        it('should describe a pattern whose repeat units do not have the byte order of the file', () => {
+            expect(describePattern([2, 0, 2, 0, 1, 0, 2, 1], ByteOrder.BIG_ENDIAN)).to.equal('Green, Red; Blue, Green');
+            expect(describePattern([0, 2, 0, 2, 1, 0, 2, 1], ByteOrder.LITTLE_ENDIAN)).to.equal('Green, Red; Blue, Green');
+        });
+
+        it('should use the byte order of the file when the value is a pattern in both', () => {
+            const value = [0, 1, 1, 0, ...new Array(256).fill(1)];
+            const colors = new Array(256).fill('Green');
+
+            expect(describePattern(value, ByteOrder.BIG_ENDIAN)).to.equal(colors.join('; '));
+            expect(describePattern(value, ByteOrder.LITTLE_ENDIAN)).to.equal(colors.join(', '));
+        });
+
+        for (const type of ['BYTE', 'SBYTE', 'UNDEFINED']) {
+            it(`should describe a value of type ${type}, whose items are the bytes of the pattern`, () => {
+                expect(describePattern([0, 2, 0, 2, 1, 0, 2, 1], ByteOrder.BIG_ENDIAN, type)).to.equal('Green, Red; Blue, Green');
+            });
+        }
+
+        for (const type of ['SHORT', 'LONG', 'SSHORT', 'SLONG', 'FLOAT', 'DOUBLE', 'IFD']) {
+            it(`should keep the raw description for a value of type ${type}, whose items are not bytes`, () => {
+                expect(describePattern([0, 2, 0, 2, 1, 0, 2, 1], ByteOrder.BIG_ENDIAN, type)).to.equal(RAW_DESCRIPTION);
+            });
+        }
+
+        function describePattern(value, byteOrder = ByteOrder.BIG_ENDIAN, type = 'UNDEFINED') {
+            return TagNamesExifIfd[0xa302].description(value, byteOrder, Types.tagTypes[type]);
+        }
     });
 
     it('should report correct name and description for CustomRendered', () => {

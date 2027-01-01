@@ -2,8 +2,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+import ByteOrder from './byte-order.js';
 import Types, {getShortAt} from './types.js';
 import {findTableDescription, getTableDescription} from './tag-names-utils.js';
+
+// The description is several times the size of the pattern, so a pattern far
+// larger than that of any sensor is left as raw data.
+const MAX_CFA_PATTERN_COLORS = 256;
 
 export function getOECFDescription() {
     return '[Raw OECF table data]';
@@ -217,8 +222,61 @@ export function getSceneTypeDescription(value) {
     return 'Unknown';
 }
 
-export function getCFAPatternDescription() {
-    return '[Raw CFA pattern table data]';
+export function getCFAPatternDescription(value, byteOrder, tagType) {
+    const pattern = getCFAPattern(value, byteOrder, tagType);
+    if (!pattern) {
+        return '[Raw CFA pattern table data]';
+    }
+
+    const colors = {
+        0: 'Red',
+        1: 'Green',
+        2: 'Blue',
+        3: 'Cyan',
+        4: 'Magenta',
+        5: 'Yellow',
+        6: 'White'
+    };
+    const descriptions = [];
+    for (let i = 0; i < pattern.values.length; i += pattern.columns) {
+        const row = pattern.values.slice(i, i + pattern.columns);
+        descriptions.push(row.map((color) => getTableDescription(colors, color)).join(', '));
+    }
+    return descriptions.join('; ');
+}
+
+function getCFAPattern(value, byteOrder, tagType) {
+    // The items of a wider type are not the bytes in the file, also when each is
+    // small enough to look like one.
+    if (Types.typeSizes[tagType] !== 1 || !Array.isArray(value) || value.length < 4) {
+        return undefined;
+    }
+
+    // DC-008 gives the two repeat units the type SHORT, so they have the byte
+    // order of the TIFF header. Software that saves a file in the other byte
+    // order can leave them as they were, since the type of the tag is UNDEFINED.
+    const dataView = new DataView(new Uint8Array(value.slice(0, 4)).buffer);
+    const otherByteOrder = byteOrder === ByteOrder.LITTLE_ENDIAN ? ByteOrder.BIG_ENDIAN : ByteOrder.LITTLE_ENDIAN;
+    const size = getCFAPatternSize(value, dataView, byteOrder) || getCFAPatternSize(value, dataView, otherByteOrder);
+    if (!size || size.colorCount > MAX_CFA_PATTERN_COLORS) {
+        return undefined;
+    }
+
+    const bytes = value.slice(0, 4 + size.colorCount);
+    if (!bytes.every(isByte)) {
+        return undefined;
+    }
+    return {columns: size.columns, values: bytes.slice(4)};
+}
+
+function getCFAPatternSize(value, dataView, byteOrder) {
+    const columns = getShortAt(dataView, 0, byteOrder);
+    const rows = getShortAt(dataView, 2, byteOrder);
+    const colorCount = columns * rows;
+    if (colorCount === 0 || value.length < 4 + colorCount) {
+        return undefined;
+    }
+    return {columns, colorCount};
 }
 
 export function getDigitalZoomRatioDescription(value) {
