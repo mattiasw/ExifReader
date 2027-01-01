@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The description of `CFAPattern` names the colors of the color filter array row
+  by row, as in `Green, Red; Blue, Green`. It was always
+  `[Raw CFA pattern table data]`, which is now only used for a value that is not
+  a complete pattern, is stored with a type wider than a byte, or holds a
+  pattern of more than 256 colors.
 - The values that TIFF 6.0 defines for `Compression` and
   `PhotometricInterpretation` are described in words instead of by their
   number: `Compression` `2`, `3`, `4`, `5` and `32773`, and
