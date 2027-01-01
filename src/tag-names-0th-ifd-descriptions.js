@@ -3,7 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 import {joinMapped} from './utils.js';
-import {findTableDescription, getTableDescription, isArrayWithoutCharacterCodes, getStringsText} from './tag-names-utils.js';
+import {describeQuotient, findTableDescription, getTableDescription, isArrayWithoutCharacterCodes, getStringsText, getQuotientText} from './tag-names-utils.js';
 
 export function getSubfileTypeDescription(value) {
     return getTableDescription({
@@ -93,11 +93,11 @@ export function getPlanarConfigurationDescription(value) {
 }
 
 export function getXPositionDescription(value) {
-    return '' + Math.round(value[0] / value[1]);
+    return describeQuotient(value, (quotient) => '' + Math.round(quotient));
 }
 
 export function getYPositionDescription(value) {
-    return '' + Math.round(value[0] / value[1]);
+    return describeQuotient(value, (quotient) => '' + Math.round(quotient));
 }
 
 export function getGrayResponseUnitDescription(value) {
@@ -141,7 +141,7 @@ export function getSampleFormatDescription(value) {
 }
 
 export function getYCbCrCoefficientsDescription(values) {
-    return values.map((value) => '' + value[0] / value[1]).join('/');
+    return values.map(getQuotientText).join('/');
 }
 
 export function getYCbCrSubSamplingDescription(value) {
@@ -162,7 +162,7 @@ export function getYCbCrPositioningDescription(value) {
 }
 
 export function getReferenceBlackWhiteDescription(values) {
-    return values.map((value) => '' + value[0] / value[1]).join(', ');
+    return values.map(getQuotientText).join(', ');
 }
 
 export function getCopyrightDescription(value) {

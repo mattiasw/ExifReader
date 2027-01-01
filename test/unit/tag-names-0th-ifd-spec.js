@@ -142,13 +142,13 @@ describe('tag-names-0th-ifd', () => {
     it('should have tag XResolution', () => {
         expect(TagNames0thIfd[0x011a].name).to.equal('XResolution');
         expect(TagNames0thIfd[0x011a].description([300000, 1000])).to.equal('300');
-        expect(TagNames0thIfd[0x011a].description([300, 0])).to.equal('Infinity');
+        expect(TagNames0thIfd[0x011a].description([300, 0])).to.equal(undefined);
     });
 
     it('should have tag YResolution', () => {
         expect(TagNames0thIfd[0x011b].name).to.equal('YResolution');
         expect(TagNames0thIfd[0x011b].description([300000, 1000])).to.equal('300');
-        expect(TagNames0thIfd[0x011b].description([300, 0])).to.equal('Infinity');
+        expect(TagNames0thIfd[0x011b].description([300, 0])).to.equal(undefined);
     });
 
     it('should have tag PlanarConfiguration', () => {
@@ -165,13 +165,13 @@ describe('tag-names-0th-ifd', () => {
     it('should have tag XPosition', () => {
         expect(TagNames0thIfd[0x011e].name).to.equal('XPosition');
         expect(TagNames0thIfd[0x011e].description([3000, 10])).to.equal('300');
-        expect(TagNames0thIfd[0x011e].description([300, 0])).to.equal('Infinity');
+        expect(TagNames0thIfd[0x011e].description([300, 0])).to.equal(undefined);
     });
 
     it('should have tag YPosition', () => {
         expect(TagNames0thIfd[0x011f].name).to.equal('YPosition');
         expect(TagNames0thIfd[0x011f].description([3000, 10])).to.equal('300');
-        expect(TagNames0thIfd[0x011f].description([300, 0])).to.equal('Infinity');
+        expect(TagNames0thIfd[0x011f].description([300, 0])).to.equal(undefined);
     });
 
     it('should report correct name and description for GrayResponseUnit', () => {

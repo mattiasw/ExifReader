@@ -3,7 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 import {joinMapped} from './utils.js';
-import {getPrintableStringsText} from './tag-names-utils.js';
+import {describeQuotient, getPrintableStringsText} from './tag-names-utils.js';
 
 // Slightly above 0.25 so that a quarter of a second stored with a small error is still described as 1/4.
 const LONGEST_SECONDS_DESCRIBED_AS_FRACTION = 0.25001;
@@ -34,7 +34,7 @@ export default {
 };
 
 export function getApertureValueDescription(value) {
-    return Math.pow(Math.sqrt(2), value[0] / value[1]).toFixed(2);
+    return describeQuotient(value, (quotient) => Math.pow(Math.sqrt(2), quotient).toFixed(2));
 }
 
 export function getColorSpaceDescription(value) {
@@ -123,14 +123,15 @@ export function getExposureProgramDescription(value) {
 }
 
 export function getExposureTimeDescription(value) {
-    const seconds = value[0] / value[1];
-    if (seconds > LONGEST_SECONDS_DESCRIBED_AS_FRACTION) {
-        return getDecimalSecondsDescription(seconds);
-    }
-    if (value[0] !== 0) {
-        return `1/${Math.round(value[1] / value[0])}`;
-    }
-    return `0/${value[1]}`;
+    return describeQuotient(value, (seconds) => {
+        if (seconds > LONGEST_SECONDS_DESCRIBED_AS_FRACTION) {
+            return getDecimalSecondsDescription(seconds);
+        }
+        if (value[0] !== 0) {
+            return `1/${Math.round(value[1] / value[0])}`;
+        }
+        return `0/${value[1]}`;
+    });
 }
 
 function getDecimalSecondsDescription(seconds) {
@@ -138,11 +139,11 @@ function getDecimalSecondsDescription(seconds) {
 }
 
 export function getFNumberDescription(value) {
-    return `f/${Number(value[0] / value[1]).toFixed(1)}`;
+    return describeQuotient(value, (quotient) => `f/${quotient.toFixed(1)}`);
 }
 
 export function getFocalLengthDescription(value) {
-    return (value[0] / value[1]) + ' mm';
+    return describeQuotient(value, (quotient) => quotient + ' mm');
 }
 
 export function getFocalPlaneResolutionUnitDescription(value) {
@@ -295,12 +296,14 @@ export function getSharpnessDescription(value) {
 }
 
 export function getShutterSpeedValueDescription(value) {
-    const denominator = Math.pow(2, value[0] / value[1]);
-    const seconds = 1 / denominator;
-    if (seconds > LONGEST_SECONDS_DESCRIBED_AS_FRACTION) {
-        return getDecimalSecondsDescription(seconds);
-    }
-    return `1/${Math.round(denominator)}`;
+    return describeQuotient(value, (quotient) => {
+        const denominator = Math.pow(2, quotient);
+        const seconds = 1 / denominator;
+        if (seconds > LONGEST_SECONDS_DESCRIBED_AS_FRACTION) {
+            return getDecimalSecondsDescription(seconds);
+        }
+        return `1/${Math.round(denominator)}`;
+    });
 }
 
 export function getWhiteBalanceDescription(value) {
@@ -313,9 +316,9 @@ export function getWhiteBalanceDescription(value) {
 }
 
 export function getXResolutionDescription(value) {
-    return '' + Math.round(value[0] / value[1]);
+    return describeQuotient(value, (quotient) => '' + Math.round(quotient));
 }
 
 export function getYResolutionDescription(value) {
-    return '' + Math.round(value[0] / value[1]);
+    return describeQuotient(value, (quotient) => '' + Math.round(quotient));
 }

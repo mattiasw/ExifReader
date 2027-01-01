@@ -883,6 +883,60 @@ describe('tags-helpers', () => {
         }
     });
 
+    describe('rationals with a zero denominator', () => {
+        const ZERO_DENOMINATOR = '\x00\x00\x00\x00';
+
+        function readDescription(ifdType, id, tagType, rationals) {
+            const dataView = getDataView(
+                '\x00\x01' // Number of fields.
+                + getByteStringFromNumber(id, 2)
+                + getByteStringFromNumber(tagType, 2)
+                + getByteStringFromNumber(rationals.length, 4)
+                + '\x00\x00\x00\x12' // Offset to the value.
+                + '\x00\x00\x00\x00' // Offset to next IFD.
+                + rationals.join('')
+            );
+            const [tag] = Object.values(readIfd(dataView, ifdType, 0, 0, ByteOrder.BIG_ENDIAN));
+            return tag.description;
+        }
+
+        const tags = {
+            '0th': {XResolution: 0x011a, YResolution: 0x011b, XPosition: 0x011e, YPosition: 0x011f},
+            'exif': {
+                ExposureTime: 0x829a, FNumber: 0x829d, ShutterSpeedValue: 0x9201, ApertureValue: 0x9202,
+                MaxApertureValue: 0x9205, FocalLength: 0x920a, AmbientTemperature: 0x9400, Humidity: 0x9401,
+                Pressure: 0x9402, WaterDepth: 0x9403, Acceleration: 0x9404, CameraElevationAngle: 0x9405
+            },
+            'gps': {GPSAltitude: 0x0006}
+        };
+        for (const [ifdType, ids] of Object.entries(tags)) {
+            for (const [name, id] of Object.entries(ids)) {
+                it(`should describe ${name} as n/d`, () => {
+                    for (const tagType of [5, 10]) {
+                        expect(readDescription(ifdType, id, tagType, ['\x00\x00\x00\x00' + ZERO_DENOMINATOR])).to.equal('n/d');
+                        expect(readDescription(ifdType, id, tagType, ['\x00\x00\x00\x05' + ZERO_DENOMINATOR])).to.equal('n/d');
+                    }
+                });
+            }
+        }
+
+        it('should keep the numerators the Exif specification reserves', () => {
+            expect(readDescription('exif', 0x9206, 5, ['\x00\x00\x00\x00' + ZERO_DENOMINATOR])).to.equal('Unknown');
+            expect(readDescription('exif', 0x9206, 5, ['\xff\xff\xff\xff' + ZERO_DENOMINATOR])).to.equal('Infinity');
+            expect(readDescription('exif', 0x9206, 5, ['\x00\x00\x00\x05' + ZERO_DENOMINATOR])).to.equal('n/d');
+            expect(readDescription('exif', 0xa404, 5, ['\x00\x00\x00\x00' + ZERO_DENOMINATOR])).to.equal('Digital zoom was not used');
+            expect(readDescription('exif', 0xa404, 5, ['\x00\x00\x00\x05' + ZERO_DENOMINATOR])).to.equal('n/d');
+        });
+
+        it('should describe only the rationals without a value as n/d', () => {
+            const five = '\x00\x00\x00\x05\x00\x00\x00\x01';
+            const none = '\x00\x00\x00\x00' + ZERO_DENOMINATOR;
+            expect(readDescription('0th', 0x0211, 5, [five, five, none])).to.equal('5/5/n/d');
+            expect(readDescription('0th', 0x0214, 5, [five, none, five, none, five, five])).to.equal('5, n/d, 5, n/d, 5, 5');
+            expect(readDescription('gps', 0x0007, 5, [none, none, none])).to.equal('n/d:n/d:n/d');
+        });
+    });
+
     it('should describe an encoded-string tag with a faulty offset as the faulty value', () => {
         const dataView = getDataView(
             '\x00\x01' // Number of fields.

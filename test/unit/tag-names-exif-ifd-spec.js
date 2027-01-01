@@ -154,7 +154,7 @@ describe('tag-names-exif-ifd', () => {
         expect(TagNamesExifIfd[0x9201].description([46435, 9999])).to.equal('1/25');
         expect(TagNamesExifIfd[0x9201].description([-2584963, 1000000])).to.equal('6');
         expect(TagNamesExifIfd[0x9201].description([0, 1])).to.equal('1');
-        expect(TagNamesExifIfd[0x9201].description([2000, 0])).to.equal('1/Infinity');
+        expect(TagNamesExifIfd[0x9201].description([2000, 0])).to.equal(undefined);
         expect(TagNamesExifIfd[0x9201].description([2, 1])).to.equal('1/4');
         expect(TagNamesExifIfd[0x9201].description([1736966, 1000000])).to.equal('0.3');
         expect(TagNamesExifIfd[0x9201].description([321928, 1000000])).to.equal('0.8');
@@ -171,7 +171,7 @@ describe('tag-names-exif-ifd', () => {
     it('should have tag ApertureValue', () => {
         expect(TagNamesExifIfd[0x9202].name).to.equal('ApertureValue');
         expect(TagNamesExifIfd[0x9202].description([633985, 100000])).to.equal('9.00');
-        expect(TagNamesExifIfd[0x9202].description([633985, 0])).to.equal('Infinity');
+        expect(TagNamesExifIfd[0x9202].description([633985, 0])).to.equal(undefined);
     });
 
     it('should have tag BrightnessValue', () => {
@@ -185,7 +185,7 @@ describe('tag-names-exif-ifd', () => {
     it('should have tag MaxApertureValue', () => {
         expect(TagNamesExifIfd[0x9205].name).to.equal('MaxApertureValue');
         expect(TagNamesExifIfd[0x9205].description([633985, 100000])).to.equal('9.00');
-        expect(TagNamesExifIfd[0x9205].description([633985, 0])).to.equal('Infinity');
+        expect(TagNamesExifIfd[0x9205].description([633985, 0])).to.equal(undefined);
     });
 
     it('should have tag SubjectDistance', () => {
@@ -974,6 +974,8 @@ describe('tag-names-exif-ifd', () => {
         expect(TagNamesExifIfd[0xa432].description([[50, 1], [0, 1], [0, 0], [14, 10]])).to.equal('50 mm f/1.4');
         expect(TagNamesExifIfd[0xa432].description([[50, 1], [50, 1], [0, 0], [0, 1]])).to.equal('50 mm f/0');
         expect(TagNamesExifIfd[0xa432].description([[50, 1], [50, 1], [0, 0], [0, 0]])).to.equal('50 mm f/?');
+        expect(TagNamesExifIfd[0xa432].description([[0, 0], [0, 0], [0, 0], [0, 0]])).to.equal('? mm f/?');
+        expect(TagNamesExifIfd[0xa432].description([[0, 0], [55, 1], [35, 10], [56, 10]])).to.equal('?-55 mm f/3.5-5.6');
     });
 
     it('should have tag LensMake', () => {

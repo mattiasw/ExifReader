@@ -148,7 +148,7 @@ describe('xmp-tag-names', () => {
 
     it('should report correct description for exif:ApertureValue', () => {
         expect(XmpTagNames['exif:ApertureValue']('633985/100000')).to.equal('9.00');
-        expect(XmpTagNames['exif:ApertureValue']('633985/0')).to.equal('Infinity');
+        expect(XmpTagNames['exif:ApertureValue']('633985/0')).to.equal('633985/0');
     });
 
     it('should report correct description for exif:ColorSpace', () => {
@@ -383,11 +383,18 @@ describe('xmp-tag-names', () => {
         expect(XmpTagNames['exif:Sharpness']('4711')).to.equal('Unknown');
     });
 
+    it('should describe a fraction with a zero denominator as its text', () => {
+        for (const name of ['tiff:XResolution', 'tiff:YResolution', 'exif:ApertureValue', 'exif:ExposureTime', 'exif:FNumber', 'exif:FocalLength', 'exif:ShutterSpeedValue']) {
+            expect(XmpTagNames[name]('0/0'), name).to.equal('0/0');
+            expect(XmpTagNames[name]('5/0'), name).to.equal('5/0');
+        }
+    });
+
     it('should report correct description for exif:ShutterSpeedValue', () => {
         expect(XmpTagNames['exif:ShutterSpeedValue']('46435/9999')).to.equal('1/25');
         expect(XmpTagNames['exif:ShutterSpeedValue']('-2584963/1000000')).to.equal('6');
         expect(XmpTagNames['exif:ShutterSpeedValue']('0/1')).to.equal('1');
-        expect(XmpTagNames['exif:ShutterSpeedValue']('2000/0')).to.equal('1/Infinity');
+        expect(XmpTagNames['exif:ShutterSpeedValue']('2000/0')).to.equal('2000/0');
         expect(XmpTagNames['exif:ShutterSpeedValue']('321928/1000000')).to.equal('0.8');
         expect(XmpTagNames['exif:ShutterSpeedValue']('-584963/1000000')).to.equal('1.5');
     });
@@ -420,11 +427,11 @@ describe('xmp-tag-names', () => {
 
     it('should report correct description for tiff:XResolution', () => {
         expect(XmpTagNames['tiff:XResolution']('300000/1000')).to.equal('300');
-        expect(XmpTagNames['tiff:XResolution']('300/0')).to.equal('Infinity');
+        expect(XmpTagNames['tiff:XResolution']('300/0')).to.equal('300/0');
     });
 
     it('should report correct description for tiff:YResolution', () => {
         expect(XmpTagNames['tiff:YResolution']('300000/1000')).to.equal('300');
-        expect(XmpTagNames['tiff:YResolution']('300/0')).to.equal('Infinity');
+        expect(XmpTagNames['tiff:YResolution']('300/0')).to.equal('300/0');
     });
 });

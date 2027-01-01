@@ -46,6 +46,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   description was one value off: `1`, a full-resolution image, was described as
   `Reduced-resolution image`. The value `0`, which TIFF 6.0 does not define, is
   `Unknown`.
+- Tags without a value, stored as a rational with a zero denominator, are
+  described as `n/d`, as tags without a description function of their own
+  already were. Exif `FNumber`, `FocalLength` and `ShutterSpeedValue` were
+  described as `f/NaN`, `NaN mm` and `1/NaN` for `0/0`, and `GPSAltitude` as
+  `NaN m`. The other tags are `ExposureTime`, `ApertureValue`,
+  `MaxApertureValue`, `SubjectDistance`, `DigitalZoomRatio`, `XResolution`,
+  `YResolution`, `XPosition`, `YPosition`, `YCbCrCoefficients`,
+  `ReferenceBlackWhite`, `GPSTimeStamp` and the six tags for the ambient
+  conditions. An unknown focal length in `LensSpecification` is `?`, as an
+  unknown F number is. In XMP, such a value is described as its text, `0/0`.
+  The decimal GPS coordinates keep the number `NaN`.
 
 ## [4.60.1] - 2026-12-28
 
