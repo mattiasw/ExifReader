@@ -38,6 +38,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   description was one value off: `1`, a full-resolution image, was described as
   `Reduced-resolution image`. The value `0`, which TIFF 6.0 does not define, is
   `Unknown`.
+- The description of `CFAPattern` names the colors of the color filter array row
+  by row, as in `Green, Red; Blue, Green`. It was always
+  `[Raw CFA pattern table data]`, which is now only used for a value that is not
+  a complete pattern.
 
 ## [4.60.1] - 2026-12-28
 

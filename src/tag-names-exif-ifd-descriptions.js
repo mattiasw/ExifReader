@@ -2,6 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+import ByteOrder from './byte-order.js';
 import Types, {getShortAt} from './types.js';
 import {findTableDescription, getTableDescription} from './tag-names-utils.js';
 
@@ -217,8 +218,50 @@ export function getSceneTypeDescription(value) {
     return 'Unknown';
 }
 
-export function getCFAPatternDescription() {
-    return '[Raw CFA pattern table data]';
+export function getCFAPatternDescription(value, byteOrder) {
+    const pattern = getCFAPattern(value, byteOrder);
+    if (!pattern) {
+        return '[Raw CFA pattern table data]';
+    }
+
+    const colors = {
+        0: 'Red',
+        1: 'Green',
+        2: 'Blue',
+        3: 'Cyan',
+        4: 'Magenta',
+        5: 'Yellow',
+        6: 'White'
+    };
+    const descriptions = [];
+    for (let i = 0; i < pattern.values.length; i += pattern.columns) {
+        const row = pattern.values.slice(i, i + pattern.columns);
+        descriptions.push(row.map((color) => getTableDescription(colors, color)).join(', '));
+    }
+    return descriptions.join('; ');
+}
+
+function getCFAPattern(value, byteOrder) {
+    if (!Array.isArray(value) || value.length < 4 || !value.every(isByte)) {
+        return undefined;
+    }
+
+    // DC-008 gives the two repeat units the type SHORT, so they have the byte
+    // order of the TIFF header. Software that saves a file in the other byte
+    // order can leave them as they were, since the type of the tag is UNDEFINED.
+    const dataView = new DataView(new Uint8Array(value).buffer);
+    const otherByteOrder = byteOrder === ByteOrder.LITTLE_ENDIAN ? ByteOrder.BIG_ENDIAN : ByteOrder.LITTLE_ENDIAN;
+    return readCFAPattern(value, dataView, byteOrder) || readCFAPattern(value, dataView, otherByteOrder);
+}
+
+function readCFAPattern(value, dataView, byteOrder) {
+    const columns = getShortAt(dataView, 0, byteOrder);
+    const rows = getShortAt(dataView, 2, byteOrder);
+    const end = 4 + columns * rows;
+    if (columns === 0 || rows === 0 || value.length < end) {
+        return undefined;
+    }
+    return {columns, values: value.slice(4, end)};
 }
 
 export function getDigitalZoomRatioDescription(value) {

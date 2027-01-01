@@ -678,9 +678,57 @@ describe('tag-names-exif-ifd', () => {
         expect(TagNamesExifIfd[0xa301].description(4711)).to.equal('Unknown');
     });
 
-    it('should report correct name and description for CFAPattern', () => {
-        expect(TagNamesExifIfd[0xa302].name).to.equal('CFAPattern');
-        expect(TagNamesExifIfd[0xa302].description()).to.equal('[Raw CFA pattern table data]');
+    describe('CFAPattern', () => {
+        const RAW_DESCRIPTION = '[Raw CFA pattern table data]';
+
+        it('should have the tag name', () => {
+            expect(TagNamesExifIfd[0xa302].name).to.equal('CFAPattern');
+        });
+
+        it('should describe the example of the specification the same in both byte orders', () => {
+            expect(describePattern([0, 2, 0, 2, 1, 0, 2, 1], ByteOrder.BIG_ENDIAN)).to.equal('Green, Red; Blue, Green');
+            expect(describePattern([2, 0, 2, 0, 1, 0, 2, 1], ByteOrder.LITTLE_ENDIAN)).to.equal('Green, Red; Blue, Green');
+        });
+
+        it('should read the horizontal repeat unit before the vertical one', () => {
+            expect(describePattern([0, 3, 0, 2, 0, 1, 2, 3, 4, 5])).to.equal('Red, Green, Blue; Cyan, Magenta, Yellow');
+            expect(describePattern([0, 2, 0, 3, 0, 1, 2, 3, 4, 5])).to.equal('Red, Green; Blue, Cyan; Magenta, Yellow');
+        });
+
+        it('should describe a reserved color as unknown in its place', () => {
+            expect(describePattern([0, 2, 0, 1, 6, 7])).to.equal('White, Unknown');
+        });
+
+        it('should ignore bytes after the last color', () => {
+            expect(describePattern([0, 1, 0, 1, 1, 2, 2])).to.equal('Green');
+        });
+
+        it('should keep the raw description when the value is not a complete pattern', () => {
+            for (const value of [
+                undefined,
+                7,
+                '<faulty value>',
+                [],
+                [0, 2, 0],
+                [0, 2, 0, 2, 1, 0, 2],
+                [0, 0, 0, 2, 1, 0, 2, 1],
+                [0, 2, 0, 0, 1, 0, 2, 1],
+                [0xff, 0xff, 0xff, 0xff, 1, 0, 2, 1],
+                [0, 2, 0, 2, 1, 0, 2, 256],
+                [0, 2, 0, 2, 1, 0, 2, '1']
+            ]) {
+                expect(describePattern(value), JSON.stringify(value)).to.equal(RAW_DESCRIPTION);
+            }
+        });
+
+        it('should describe a pattern whose repeat units do not have the byte order of the file', () => {
+            expect(describePattern([2, 0, 2, 0, 1, 0, 2, 1], ByteOrder.BIG_ENDIAN)).to.equal('Green, Red; Blue, Green');
+            expect(describePattern([0, 2, 0, 2, 1, 0, 2, 1], ByteOrder.LITTLE_ENDIAN)).to.equal('Green, Red; Blue, Green');
+        });
+
+        function describePattern(value, byteOrder = ByteOrder.BIG_ENDIAN) {
+            return TagNamesExifIfd[0xa302].description(value, byteOrder);
+        }
     });
 
     it('should report correct name and description for CustomRendered', () => {
