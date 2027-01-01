@@ -750,6 +750,14 @@ describe('tag-names-exif-ifd', () => {
             expect(describePattern([0, 2, 0, 2, 1, 0, 2, 1], ByteOrder.LITTLE_ENDIAN)).to.equal('Green, Red; Blue, Green');
         });
 
+        it('should use the byte order of the file when the value is a pattern in both', () => {
+            const value = [0, 1, 1, 0, ...new Array(256).fill(1)];
+            const colors = new Array(256).fill('Green');
+
+            expect(describePattern(value, ByteOrder.BIG_ENDIAN)).to.equal(colors.join('; '));
+            expect(describePattern(value, ByteOrder.LITTLE_ENDIAN)).to.equal(colors.join(', '));
+        });
+
         for (const type of ['BYTE', 'SBYTE', 'UNDEFINED']) {
             it(`should describe a value of type ${type}, whose items are the bytes of the pattern`, () => {
                 expect(describePattern([0, 2, 0, 2, 1, 0, 2, 1], ByteOrder.BIG_ENDIAN, type)).to.equal('Green, Red; Blue, Green');
