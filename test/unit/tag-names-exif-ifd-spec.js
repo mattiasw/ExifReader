@@ -703,6 +703,28 @@ describe('tag-names-exif-ifd', () => {
             expect(describePattern([0, 1, 0, 1, 1, 2, 2])).to.equal('Green');
         });
 
+        it('should ignore items after the last color that are not bytes', () => {
+            const manyBytes = new Array(1000).fill(3);
+
+            for (const followingItems of [[256], ['1'], [...manyBytes, 256], [...manyBytes, '1']]) {
+                expect(describePattern([0, 2, 0, 2, 1, 0, 2, 1, ...followingItems])).to.equal('Green, Red; Blue, Green');
+            }
+        });
+
+        it('should describe a pattern of 256 colors', () => {
+            const row = new Array(16).fill('Green').join(', ');
+
+            expect(describePattern([0, 16, 0, 16, ...new Array(256).fill(1)])).to.equal(new Array(16).fill(row).join('; '));
+        });
+
+        it('should keep the raw description for a pattern of more than 256 colors', () => {
+            expect(describePattern([0, 1, 1, 1, ...new Array(257).fill(1)])).to.equal(RAW_DESCRIPTION);
+        });
+
+        it('should keep the raw description for more than 256 colors that would be fewer in the other byte order', () => {
+            expect(describePattern([1, 0, 1, 0, ...new Array(256 * 256).fill(1)])).to.equal(RAW_DESCRIPTION);
+        });
+
         it('should keep the raw description when the value is not a complete pattern', () => {
             for (const value of [
                 undefined,
@@ -715,7 +737,9 @@ describe('tag-names-exif-ifd', () => {
                 [0, 2, 0, 0, 1, 0, 2, 1],
                 [0xff, 0xff, 0xff, 0xff, 1, 0, 2, 1],
                 [0, 2, 0, 2, 1, 0, 2, 256],
-                [0, 2, 0, 2, 1, 0, 2, '1']
+                [0, 2, 0, 2, 1, 0, 2, '1'],
+                [256, 2, 0, 2, 1, 0, 2, 1],
+                ['0', 2, 0, 2, 1, 0, 2, 1]
             ]) {
                 expect(describePattern(value), JSON.stringify(value)).to.equal(RAW_DESCRIPTION);
             }

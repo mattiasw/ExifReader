@@ -6,6 +6,10 @@ import ByteOrder from './byte-order.js';
 import Types, {getShortAt} from './types.js';
 import {findTableDescription, getTableDescription} from './tag-names-utils.js';
 
+// The description is several times the size of the pattern, so a pattern far
+// larger than that of any sensor is left as raw data.
+const MAX_CFA_PATTERN_COLORS = 256;
+
 export function getOECFDescription() {
     return '[Raw OECF table data]';
 }
@@ -244,26 +248,35 @@ export function getCFAPatternDescription(value, byteOrder, tagType) {
 function getCFAPattern(value, byteOrder, tagType) {
     // The items of a wider type are not the bytes in the file, also when each is
     // small enough to look like one.
-    if (Types.typeSizes[tagType] !== 1 || !Array.isArray(value) || value.length < 4 || !value.every(isByte)) {
+    if (Types.typeSizes[tagType] !== 1 || !Array.isArray(value) || value.length < 4) {
         return undefined;
     }
 
     // DC-008 gives the two repeat units the type SHORT, so they have the byte
     // order of the TIFF header. Software that saves a file in the other byte
     // order can leave them as they were, since the type of the tag is UNDEFINED.
-    const dataView = new DataView(new Uint8Array(value).buffer);
+    const dataView = new DataView(new Uint8Array(value.slice(0, 4)).buffer);
     const otherByteOrder = byteOrder === ByteOrder.LITTLE_ENDIAN ? ByteOrder.BIG_ENDIAN : ByteOrder.LITTLE_ENDIAN;
-    return readCFAPattern(value, dataView, byteOrder) || readCFAPattern(value, dataView, otherByteOrder);
-}
-
-function readCFAPattern(value, dataView, byteOrder) {
-    const columns = getShortAt(dataView, 0, byteOrder);
-    const rows = getShortAt(dataView, 2, byteOrder);
-    const end = 4 + columns * rows;
-    if (columns === 0 || rows === 0 || value.length < end) {
+    const size = getCFAPatternSize(value, dataView, byteOrder) || getCFAPatternSize(value, dataView, otherByteOrder);
+    if (!size || size.colorCount > MAX_CFA_PATTERN_COLORS) {
         return undefined;
     }
-    return {columns, values: value.slice(4, end)};
+
+    const bytes = value.slice(0, 4 + size.colorCount);
+    if (!bytes.every(isByte)) {
+        return undefined;
+    }
+    return {columns: size.columns, values: bytes.slice(4)};
+}
+
+function getCFAPatternSize(value, dataView, byteOrder) {
+    const columns = getShortAt(dataView, 0, byteOrder);
+    const rows = getShortAt(dataView, 2, byteOrder);
+    const colorCount = columns * rows;
+    if (colorCount === 0 || value.length < 4 + colorCount) {
+        return undefined;
+    }
+    return {columns, colorCount};
 }
 
 export function getDigitalZoomRatioDescription(value) {
