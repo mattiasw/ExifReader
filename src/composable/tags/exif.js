@@ -19,6 +19,7 @@ import {
     getOrientationDescription,
     getPhotometricInterpretationDescription,
     getPlanarConfigurationDescription,
+    getPredictorDescription,
     getPreviewColorSpaceDescription,
     getPrimaryChromaticitiesDescription,
     getProfileEmbedPolicyDescription,
@@ -155,7 +156,7 @@ export const Software = {name: 'Software', ids: [0x0131], group: 'exif', diction
 export const DateTime = {name: 'DateTime', ids: [0x0132], group: 'exif', dictionary: '0th', reader: exifBlockReader};
 export const Artist = {name: 'Artist', ids: [0x013b], group: 'exif', dictionary: '0th', reader: exifBlockReader};
 export const HostComputer = {name: 'HostComputer', ids: [0x013c], group: 'exif', dictionary: '0th', reader: exifBlockReader};
-export const Predictor = {name: 'Predictor', ids: [0x013d], group: 'exif', dictionary: '0th', reader: exifBlockReader};
+export const Predictor = {name: 'Predictor', ids: [0x013d], group: 'exif', dictionary: '0th', description: getPredictorDescription, reader: exifBlockReader};
 export const WhitePoint = {name: 'WhitePoint', ids: [0x013e], group: 'exif', dictionary: '0th', description: getWhitePointDescription, reader: exifBlockReader};
 export const PrimaryChromaticities = {name: 'PrimaryChromaticities', ids: [0x013f], group: 'exif', dictionary: '0th', description: getPrimaryChromaticitiesDescription, reader: exifBlockReader};
 export const HalftoneHints = {name: 'HalftoneHints', ids: [0x0141], group: 'exif', dictionary: '0th', reader: exifBlockReader};

@@ -30,6 +30,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `exif:GPSAltitudeRef` of `0` is described as `Sea level` where it was `0`. A
   value that the specification does not list, or that is stored as text, is
   kept as it is.
+- `Predictor` `1` and `2` are described as in TIFF 6.0, as
+  `No prediction scheme used before coding` and `Horizontal differencing`. An
+  image with horizontal differencing has `Horizontal differencing` where it had
+  `2`.
 
 ### Fixed
 
