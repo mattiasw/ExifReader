@@ -36,6 +36,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `2`.
 - `ColorimetricReference` `0` and `1` are described as `Scene-referred` and
   `Output-referred`, as in version 1.6.0.0 of the DNG specification.
+- The XMP tag `exif:DigitalZoomRatio` is described as
+  `Digital zoom was not used` when its numerator is 0, as the Exif tag is. It
+  was described as the fraction, such as `0/100`.
 
 ### Fixed
 
@@ -76,10 +79,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   was `Infinity`, and `ExposureTime` of `0/0` was `0/0`. In a tag with several
   values it is the value concerned, as in `n/d:n/d:n/d` for `GPSTimeStamp`. An
   unknown focal length in `LensSpecification` is `?`, as an unknown F number
-  already was. The XMP tags are described as their text, such as `0/0`. The
-  descriptions that `SubjectDistance` and `DigitalZoomRatio` have for a
-  numerator that Exif reserves, such as 0, are unchanged, and so are the
-  decimal GPS coordinates.
+  already was. The XMP tags are described as their text, such as `0/0`, except
+  `exif:DigitalZoomRatio` with a numerator of 0. The descriptions that
+  `SubjectDistance` and `DigitalZoomRatio` have for a numerator that Exif
+  reserves, such as 0, are unchanged, and so are the decimal GPS coordinates.
 - `YCbCrCoefficients` and `ReferenceBlackWhite` stored as integers or
   floating-point numbers are described as those numbers instead of `NaN`.
 - `BrightnessValue` is described as `Unknown` for numerator 0xFFFFFFFF, as the
