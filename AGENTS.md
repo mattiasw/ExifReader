@@ -159,3 +159,15 @@ After updating, read through the whole `Unreleased` section again. Each change t
 3. Run `npm run generate:tags` to regenerate the per-tag modules in `src/composable/tags/`
 4. Add unit test in corresponding `test/unit/tag-names-*-spec.js`
 5. Update `exif-reader.d.ts` and `test/types/exif-reader.ts` if the tag is user-facing. A type test in `test/types/exif-reader.ts` fails (`npm run test:types`) when a tag in a generated module under `src/composable/tags/` is not declared in `exif-reader.d.ts`.
+
+## Differences from the specifications that are on purpose
+
+These descriptions differ from what the Exif specification says, and each one was decided. Open an issue before changing one of them.
+
+- `ExposureProgram` 9 is described as `Bulb`. The specification lists 0 to 8 and reserves the rest.
+- `FocalPlaneResolutionUnit` 4 is described as `millimeters`. The specification defines 2 and 3.
+- `ISOSpeedRatings` 65535 is described by the number, though it means 65535 or more.
+- A text tag that holds only spaces, such as `DateTimeOriginal`, `Make` or `CameraOwnerName`, is returned as it is and not as unknown.
+- `SourceImageNumberOfCompositeImage` with 0 as its second number is described by both numbers, though the value is not valid.
+- `ComponentsConfiguration` leaves a reserved component value out of the description.
+- The XMP properties `exif:SubjectDistance` and `exif:BrightnessValue` keep their fraction for the numerators that Exif reserves for an unknown or infinite value. No file we have seen stores one as a fraction.
