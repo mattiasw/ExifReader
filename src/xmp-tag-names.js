@@ -34,6 +34,7 @@ import {
 } from './tag-names-0th-ifd-descriptions.js';
 import {
     getCompositeImageDescription,
+    getDigitalZoomRatioDescription,
     getFileSourceDescription,
     getGainControlDescription,
     getSceneTypeDescription,
@@ -126,6 +127,7 @@ export default {
     },
     'exif:Contrast': (value) => integer(getContrastDescription, value),
     'exif:CustomRendered': (value) => integer(getCustomRenderedDescription, value),
+    'exif:DigitalZoomRatio': (value) => (hasZeroNumerator(value) ? getDigitalZoomRatioDescription([0]) : value),
     'exif:ExposureMode': (value) => integer(getExposureModeDescription, value),
     'exif:ExposureProgram': (value) => integer(getExposureProgramDescription, value),
     'exif:ExposureTime'(value) {
@@ -176,6 +178,10 @@ function listed(codes, toExifValue, func, value) {
 
 function toCharacters(code) {
     return [code];
+}
+
+function hasZeroNumerator(value) {
+    return isFraction(value) && Number(value.split('/')[0]) === 0;
 }
 
 function isFraction(value) {

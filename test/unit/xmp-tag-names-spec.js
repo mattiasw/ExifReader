@@ -551,6 +551,16 @@ describe('xmp-tag-names', () => {
         expectUnchanged('exif:SensitivityType', ['8', '12', 'ISO Speed', '']);
     });
 
+    it('should describe a zero numerator of exif:DigitalZoomRatio', () => {
+        expect(XmpTagNames['exif:DigitalZoomRatio']('0/100')).to.equal('Digital zoom was not used');
+        expect(XmpTagNames['exif:DigitalZoomRatio']('0/1')).to.equal('Digital zoom was not used');
+        expect(XmpTagNames['exif:DigitalZoomRatio']('0/0')).to.equal('Digital zoom was not used');
+    });
+
+    it('should keep any other value of exif:DigitalZoomRatio', () => {
+        expectUnchanged('exif:DigitalZoomRatio', ['1/1', '3648/3648', '100/0', '10/100', '01/100', ' 1', '1,00000', '0', '0/', '0/100 x', '']);
+    });
+
     for (const [name, exifValues, tag] of [
         ['tiff:YCbCrPositioning', [1, 2], TagNames0thIfd[0x0213]],
         ['exif:GPSAltitudeRef', [0, 1, 2, 3], TagNamesGpsIfd[0x0005]],
