@@ -228,7 +228,10 @@ describe('tag-names-0th-ifd', () => {
     });
 
     it('should have tag Predictor', () => {
-        expect(TagNames0thIfd[0x013d]).to.equal('Predictor');
+        expect(TagNames0thIfd[0x013d].name).to.equal('Predictor');
+        expect(TagNames0thIfd[0x013d].description(1)).to.equal('No prediction scheme used before coding');
+        expect(TagNames0thIfd[0x013d].description(2)).to.equal('Horizontal differencing');
+        expect(TagNames0thIfd[0x013d].description(3)).to.equal(undefined);
     });
 
     it('should have tag WhitePoint', () => {

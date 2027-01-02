@@ -15,6 +15,7 @@ import {
     getXPositionDescription,
     getYPositionDescription,
     getGrayResponseUnitDescription,
+    getPredictorDescription,
     getWhitePointDescription,
     getPrimaryChromaticitiesDescription,
     getInkSetDescription,
@@ -115,7 +116,10 @@ export default {
     0x0132: 'DateTime',
     0x013b: 'Artist',
     0x013c: 'HostComputer',
-    0x013d: 'Predictor',
+    0x013d: {
+        name: 'Predictor',
+        description: getPredictorDescription
+    },
     0x013e: {
         'name': 'WhitePoint',
         'description': getWhitePointDescription
