@@ -115,7 +115,7 @@ const EXIF_GROUP = [
     'tag-names-interoperability-ifd-descriptions.js',
     'tag-names-utils.js:getEncodedString'
 ];
-const XMP_GROUP = ['xmp-tags.js', 'xmp-namespaces.js', 'xmp-tag-names.js'];
+const XMP_GROUP = ['xmp-tags.js', 'xmp-namespaces.js', 'xmp-tag-names.js', 'tag-names-interoperability-ifd-descriptions.js'];
 const ALLOWED_MODULES = {
     'composable-jpeg-floor': CORE.concat(JPEG),
     'composable-tiff-floor': CORE,

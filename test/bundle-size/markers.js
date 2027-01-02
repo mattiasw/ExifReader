@@ -134,7 +134,7 @@ const MODULE_PROBES = {
         {label: 'tag-names-0th-ifd-descriptions.js', when: whenIncludedInFull('exif')},
         {label: 'tag-names-exif-ifd-descriptions.js', when: whenIncludedInFull('exif')},
         {label: 'tag-names-gps-ifd-descriptions.js', when: whenIncludedInFull('exif')},
-        {label: 'tag-names-interoperability-ifd-descriptions.js', when: whenIncludedInFull('exif')},
+        {label: 'tag-names-interoperability-ifd-descriptions.js', when: interoperabilityDescriptionIsIncluded},
         // Only reached from descriptions in the dictionaries above.
         {label: 'tag-names-utils.js:getEncodedString', when: whenIncludedInFull('exif')}
     ],
@@ -149,7 +149,8 @@ const MODULE_PROBES = {
         {label: 'dom-parser.js', when: whenIncluded('xmp')},
         {label: 'xmp-tags.js', when: whenIncluded('xmp')},
         {label: 'xmp-namespaces.js', when: whenIncluded('xmp')},
-        {label: 'xmp-tag-names.js', when: whenIncluded('xmp')}
+        {label: 'xmp-tag-names.js', when: whenIncluded('xmp')},
+        {label: 'tag-names-interoperability-ifd-descriptions.js', when: interoperabilityDescriptionIsIncluded}
     ],
     icc: [
         {label: 'icc-tags.js', when: whenIncluded('icc')},
@@ -346,6 +347,11 @@ function isoBmffIsIncluded(modules) {
 // The png, jxl and icc modules each import decompress from utils.js.
 function decompressionIsIncluded(modules) {
     return !!(modules.png || modules.jxl || modules.icc);
+}
+
+// The Exif dictionary and the XMP descriptions each import the interoperability description.
+function interoperabilityDescriptionIsIncluded(modules) {
+    return modules.exif === true || !!modules.xmp;
 }
 
 function assertMarkersAreUnique() {

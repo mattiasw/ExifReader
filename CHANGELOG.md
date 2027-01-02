@@ -25,11 +25,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `exif:GPSMeasureMode`, `exif:GPSSpeedRef`, `exif:GPSTrackRef`,
   `exif:GPSImgDirectionRef`, `exif:GPSDestBearingRef`,
   `exif:GPSDestDistanceRef`, `exif:GPSDifferential`, `exifEX:CompositeImage`,
-  `exifEX:SensitivityType` and `exif:SensitivityType`, the name some files use
-  for the sensitivity type instead of `exifEX:SensitivityType`. An
-  `exif:GPSAltitudeRef` of `0` is described as `Sea level` where it was `0`. A
-  value that the specification does not list, or that is stored as text, is
-  kept as it is.
+  `exifEX:NoiseReduction`, `exifEX:DistortionCorrection`,
+  `exifEX:ChromaticAberrationCorrection`, `exifEX:ShadingCorrection`,
+  `exifEX:InteroperabilityIndex`, `exifEX:SensitivityType`, and
+  `exif:SensitivityType` and `exif:InteroperabilityIndex`, the names some
+  files use instead of the `exifEX:` ones. An `exif:GPSAltitudeRef` of `0` is
+  described as `Sea level` where it was `0`, and an
+  `exifEX:InteroperabilityIndex` of `R98` as `Exif R98 file or DCF basic file`
+  where it was `R98`. Any other value, such as a description that a writer
+  stored instead of the code, is kept as it is.
+- The XMP tag `exifEX:LightSource` is described as `exif:LightSource` is.
+  The XMP tag `exifEX:GPSAltitudeRef` is described as Exif 3.0 defines its
+  values: `0` and `1` as `Positive ellipsoidal height (at or above ellipsoidal
+  surface)` and `Negative ellipsoidal height (below ellipsoidal surface)`, and
+  `2` and `3` as the Exif tag `GPSAltitudeRef` is.
 - `Predictor` `1` and `2` are described as in TIFF 6.0, as
   `No prediction scheme used before coding` and `Horizontal differencing`. An
   image with horizontal differencing has `Horizontal differencing` where it had

@@ -34,9 +34,11 @@ import {
 } from './tag-names-0th-ifd-descriptions.js';
 import {
     getCompositeImageDescription,
+    getCorrectionDescription,
     getDigitalZoomRatioDescription,
     getFileSourceDescription,
     getGainControlDescription,
+    getNoiseReductionDescription,
     getSceneTypeDescription,
     getSensingMethodDescription,
     getSensitivityTypeDescription,
@@ -53,6 +55,7 @@ import {
     getGPSStatusDescription,
     getGPSTrackRefDescription
 } from './tag-names-gps-ifd-descriptions.js';
+import {getInteroperabilityIndexDescription} from './tag-names-interoperability-ifd-descriptions.js';
 
 export default {
     'tiff:Orientation'(value) {
@@ -150,7 +153,15 @@ export default {
     'exif:WhiteBalance': (value) => integer(getWhiteBalanceDescription, value),
     'exif:SensitivityType': (value) => listed('01234567', Number, getSensitivityTypeDescription, value),
     'exifEX:SensitivityType': (value) => listed('01234567', Number, getSensitivityTypeDescription, value),
-    'exifEX:CompositeImage': (value) => listed('0123', Number, getCompositeImageDescription, value)
+    'exifEX:CompositeImage': (value) => listed('0123', Number, getCompositeImageDescription, value),
+    'exifEX:LightSource': (value) => integer(getLightSourceDescription, value),
+    'exifEX:NoiseReduction': (value) => listed('0123', Number, getNoiseReductionDescription, value),
+    'exifEX:DistortionCorrection': (value) => listed('01', Number, getCorrectionDescription, value),
+    'exifEX:ChromaticAberrationCorrection': (value) => listed('01', Number, getCorrectionDescription, value),
+    'exifEX:ShadingCorrection': (value) => listed('01', Number, getCorrectionDescription, value),
+    'exifEX:GPSAltitudeRef': (value) => listed('0123', Number, getEllipsoidGPSAltitudeRefDescription, value),
+    'exifEX:InteroperabilityIndex': describeInteroperabilityIndex,
+    'exif:InteroperabilityIndex': describeInteroperabilityIndex
 };
 
 function fraction(func, value) {
@@ -178,6 +189,21 @@ function listed(codes, toExifValue, func, value) {
 
 function toCharacters(code) {
     return [code];
+}
+
+// Exif 3.0 made 0 and 1 heights above and below the ellipsoid. The Exif tag keeps its earlier texts for them.
+function getEllipsoidGPSAltitudeRefDescription(value) {
+    if (value === 0) {
+        return 'Positive ellipsoidal height (at or above ellipsoidal surface)';
+    }
+    if (value === 1) {
+        return 'Negative ellipsoidal height (below ellipsoidal surface)';
+    }
+    return getGPSAltitudeRefDescription(value);
+}
+
+function describeInteroperabilityIndex(value) {
+    return getInteroperabilityIndexDescription(value.trim()) || value;
 }
 
 function hasZeroNumerator(value) {
