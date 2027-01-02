@@ -51,16 +51,27 @@ describe('tag-names-0th-ifd', () => {
     it('should have tag Compression', () => {
         expect(TagNames0thIfd[0x0103].name).to.equal('Compression');
         expect(TagNames0thIfd[0x0103].description(1)).to.equal('Uncompressed');
+        expect(TagNames0thIfd[0x0103].description(2)).to.equal('CCITT 1D');
+        expect(TagNames0thIfd[0x0103].description(3)).to.equal('CCITT T.4');
+        expect(TagNames0thIfd[0x0103].description(4)).to.equal('CCITT T.6');
+        expect(TagNames0thIfd[0x0103].description(5)).to.equal('LZW');
         expect(TagNames0thIfd[0x0103].description(6)).to.equal('JPEG compression (thumbnails only)');
-        expect(TagNames0thIfd[0x0103].description(5)).to.equal(undefined);
+        expect(TagNames0thIfd[0x0103].description(32773)).to.equal('PackBits');
+        expect(TagNames0thIfd[0x0103].description(0)).to.equal(undefined);
         expect(TagNames0thIfd[0x0103].description([6, 1])).to.equal(undefined);
     });
 
     it('should have tag PhotometricInterpretation', () => {
         expect(TagNames0thIfd[0x0106].name).to.equal('PhotometricInterpretation');
+        expect(TagNames0thIfd[0x0106].description(0)).to.equal('WhiteIsZero');
+        expect(TagNames0thIfd[0x0106].description(1)).to.equal('BlackIsZero');
         expect(TagNames0thIfd[0x0106].description(2)).to.equal('RGB');
+        expect(TagNames0thIfd[0x0106].description(3)).to.equal('Palette color');
+        expect(TagNames0thIfd[0x0106].description(4)).to.equal('Transparency mask');
+        expect(TagNames0thIfd[0x0106].description(5)).to.equal('Separated');
         expect(TagNames0thIfd[0x0106].description(6)).to.equal('YCbCr');
-        expect(TagNames0thIfd[0x0106].description(1)).to.equal(undefined);
+        expect(TagNames0thIfd[0x0106].description(8)).to.equal('CIE L*a*b*');
+        expect(TagNames0thIfd[0x0106].description(7)).to.equal(undefined);
     });
 
     it('should have tag Thresholding', () => {
@@ -186,6 +197,7 @@ describe('tag-names-0th-ifd', () => {
 
     it('should report correct name and description for ResolutionUnit', () => {
         expect(TagNames0thIfd[0x0128].name).to.equal('ResolutionUnit');
+        expect(TagNames0thIfd[0x0128].description(1)).to.equal('No absolute unit');
         expect(TagNames0thIfd[0x0128].description(2)).to.equal('inches');
         expect(TagNames0thIfd[0x0128].description(3)).to.equal('centimeters');
         expect(TagNames0thIfd[0x0128].description(4711)).to.equal('Unknown');

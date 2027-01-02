@@ -262,11 +262,13 @@ describe('xmp-tag-names', () => {
 
     it('should report correct description for tiff:Compression', () => {
         expect(XmpTagNames['tiff:Compression']('1')).to.equal('Uncompressed');
+        expect(XmpTagNames['tiff:Compression']('5')).to.equal('LZW');
         expect(XmpTagNames['tiff:Compression']('6')).to.equal('JPEG compression (thumbnails only)');
         expect(XmpTagNames['tiff:Compression'](' 6 ')).to.equal('JPEG compression (thumbnails only)');
     });
 
     it('should report correct description for tiff:PhotometricInterpretation', () => {
+        expect(XmpTagNames['tiff:PhotometricInterpretation']('0')).to.equal('WhiteIsZero');
         expect(XmpTagNames['tiff:PhotometricInterpretation']('2')).to.equal('RGB');
         expect(XmpTagNames['tiff:PhotometricInterpretation']('6')).to.equal('YCbCr');
     });
@@ -278,9 +280,9 @@ describe('xmp-tag-names', () => {
 
     for (const name of ['tiff:Compression', 'tiff:PhotometricInterpretation', 'tiff:PlanarConfiguration']) {
         it(`should keep a number of ${name} that the specification does not define`, () => {
-            expect(XmpTagNames[name]('0')).to.equal('0');
-            expect(XmpTagNames[name]('5')).to.equal('5');
-            expect(XmpTagNames[name](' 5 ')).to.equal(' 5 ');
+            expect(XmpTagNames[name]('7')).to.equal('7');
+            expect(XmpTagNames[name]('9')).to.equal('9');
+            expect(XmpTagNames[name](' 9 ')).to.equal(' 9 ');
             expect(XmpTagNames[name]('34892')).to.equal('34892');
         });
     }
@@ -420,6 +422,7 @@ describe('xmp-tag-names', () => {
     });
 
     it('should report correct description for tiff:ResolutionUnit', () => {
+        expect(XmpTagNames['tiff:ResolutionUnit']('1')).to.equal('No absolute unit');
         expect(XmpTagNames['tiff:ResolutionUnit']('2')).to.equal('inches');
         expect(XmpTagNames['tiff:ResolutionUnit']('3')).to.equal('centimeters');
         expect(XmpTagNames['tiff:ResolutionUnit']('4711')).to.equal('Unknown');

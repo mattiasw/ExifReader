@@ -244,6 +244,9 @@ export function getMeteringModeDescription(value) {
 }
 
 export function getResolutionUnitDescription(value) {
+    if (value === 1) {
+        return 'No absolute unit';
+    }
     if (value === 2) {
         return 'inches';
     }
