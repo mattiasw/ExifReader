@@ -121,6 +121,13 @@ export function getGrayResponseUnitDescription(value) {
     }, value);
 }
 
+export function getPredictorDescription(value) {
+    return findTableDescription({
+        1: 'No prediction scheme used before coding',
+        2: 'Horizontal differencing'
+    }, value);
+}
+
 export function getWhitePointDescription(values) {
     return joinMapped(values, getRationalText, ', ');
 }
@@ -188,6 +195,13 @@ export function getMakerNoteSafetyDescription(value) {
     return getTableDescription({
         0: 'Unsafe',
         1: 'Safe'
+    }, value);
+}
+
+export function getColorimetricReferenceDescription(value) {
+    return findTableDescription({
+        0: 'Scene-referred',
+        1: 'Output-referred'
     }, value);
 }
 

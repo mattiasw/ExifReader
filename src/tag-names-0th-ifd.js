@@ -15,6 +15,7 @@ import {
     getXPositionDescription,
     getYPositionDescription,
     getGrayResponseUnitDescription,
+    getPredictorDescription,
     getWhitePointDescription,
     getPrimaryChromaticitiesDescription,
     getInkSetDescription,
@@ -28,6 +29,7 @@ import {
     decodeXPValue,
     getDngVersionDescription,
     getMakerNoteSafetyDescription,
+    getColorimetricReferenceDescription,
     getProfileEmbedPolicyDescription,
     getPreviewColorSpaceDescription,
     getProfileHueSatMapEncodingDescription,
@@ -115,7 +117,10 @@ export default {
     0x0132: 'DateTime',
     0x013b: 'Artist',
     0x013c: 'HostComputer',
-    0x013d: 'Predictor',
+    0x013d: {
+        name: 'Predictor',
+        description: getPredictorDescription
+    },
     0x013e: {
         'name': 'WhitePoint',
         'description': getWhitePointDescription
@@ -247,7 +252,10 @@ export default {
     0xc690: 'AsShotPreProfileMatrix',
     0xc691: 'CurrentICCProfile',
     0xc692: 'CurrentPreProfileMatrix',
-    0xc6bf: 'ColorimetricReference',
+    0xc6bf: {
+        name: 'ColorimetricReference',
+        description: getColorimetricReferenceDescription
+    },
     0xc6c5: 'SRawType',
     0xc6d2: 'PanasonicTitle',
     0xc6d3: 'PanasonicTitle2',

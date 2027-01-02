@@ -6,6 +6,7 @@
 
 import {
     decodeXPValue,
+    getColorimetricReferenceDescription,
     getCompressionDescription,
     getCopyrightDescription,
     getDefaultBlackRenderDescription,
@@ -19,6 +20,7 @@ import {
     getOrientationDescription,
     getPhotometricInterpretationDescription,
     getPlanarConfigurationDescription,
+    getPredictorDescription,
     getPreviewColorSpaceDescription,
     getPrimaryChromaticitiesDescription,
     getProfileEmbedPolicyDescription,
@@ -155,7 +157,7 @@ export const Software = {name: 'Software', ids: [0x0131], group: 'exif', diction
 export const DateTime = {name: 'DateTime', ids: [0x0132], group: 'exif', dictionary: '0th', reader: exifBlockReader};
 export const Artist = {name: 'Artist', ids: [0x013b], group: 'exif', dictionary: '0th', reader: exifBlockReader};
 export const HostComputer = {name: 'HostComputer', ids: [0x013c], group: 'exif', dictionary: '0th', reader: exifBlockReader};
-export const Predictor = {name: 'Predictor', ids: [0x013d], group: 'exif', dictionary: '0th', reader: exifBlockReader};
+export const Predictor = {name: 'Predictor', ids: [0x013d], group: 'exif', dictionary: '0th', description: getPredictorDescription, reader: exifBlockReader};
 export const WhitePoint = {name: 'WhitePoint', ids: [0x013e], group: 'exif', dictionary: '0th', description: getWhitePointDescription, reader: exifBlockReader};
 export const PrimaryChromaticities = {name: 'PrimaryChromaticities', ids: [0x013f], group: 'exif', dictionary: '0th', description: getPrimaryChromaticitiesDescription, reader: exifBlockReader};
 export const HalftoneHints = {name: 'HalftoneHints', ids: [0x0141], group: 'exif', dictionary: '0th', reader: exifBlockReader};
@@ -227,7 +229,7 @@ export const AsShotICCProfile = {name: 'AsShotICCProfile', ids: [0xc68f], group:
 export const AsShotPreProfileMatrix = {name: 'AsShotPreProfileMatrix', ids: [0xc690], group: 'exif', dictionary: '0th', reader: exifBlockReader};
 export const CurrentICCProfile = {name: 'CurrentICCProfile', ids: [0xc691], group: 'exif', dictionary: '0th', reader: exifBlockReader};
 export const CurrentPreProfileMatrix = {name: 'CurrentPreProfileMatrix', ids: [0xc692], group: 'exif', dictionary: '0th', reader: exifBlockReader};
-export const ColorimetricReference = {name: 'ColorimetricReference', ids: [0xc6bf], group: 'exif', dictionary: '0th', reader: exifBlockReader};
+export const ColorimetricReference = {name: 'ColorimetricReference', ids: [0xc6bf], group: 'exif', dictionary: '0th', description: getColorimetricReferenceDescription, reader: exifBlockReader};
 export const SRawType = {name: 'SRawType', ids: [0xc6c5], group: 'exif', dictionary: '0th', reader: exifBlockReader};
 export const PanasonicTitle = {name: 'PanasonicTitle', ids: [0xc6d2], group: 'exif', dictionary: '0th', reader: exifBlockReader};
 export const PanasonicTitle2 = {name: 'PanasonicTitle2', ids: [0xc6d3], group: 'exif', dictionary: '0th', reader: exifBlockReader};
