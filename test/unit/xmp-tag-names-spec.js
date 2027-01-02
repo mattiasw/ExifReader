@@ -9,6 +9,7 @@ import {fileURLToPath} from 'url';
 import TagNames0thIfd from '../../src/tag-names-0th-ifd.js';
 import TagNamesExifIfd from '../../src/tag-names-exif-ifd.js';
 import TagNamesGpsIfd from '../../src/tag-names-gps-ifd.js';
+import TagNamesInteroperabilityIfd from '../../src/tag-names-interoperability-ifd.js';
 import XmpTagNames from '../../src/xmp-tag-names.js';
 
 const REPO_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -340,7 +341,13 @@ describe('xmp-tag-names', () => {
         'exif:WhiteBalance',
         'exif:SensitivityType',
         'exifEX:SensitivityType',
-        'exifEX:CompositeImage'
+        'exifEX:CompositeImage',
+        'exifEX:LightSource',
+        'exifEX:NoiseReduction',
+        'exifEX:DistortionCorrection',
+        'exifEX:ChromaticAberrationCorrection',
+        'exifEX:ShadingCorrection',
+        'exifEX:GPSAltitudeRef'
     ]) {
         it(`should keep a value of ${name} that is not a whole number`, () => {
             expect(XmpTagNames[name]('Fluorescent')).to.equal('Fluorescent');
@@ -520,7 +527,12 @@ describe('xmp-tag-names', () => {
         ['exif:GPSDestBearingRef', ['X', 'K', 't', 'TM', 'True direction']],
         ['exif:GPSDestDistanceRef', ['X', 'T', 'k', 'KM', 'Kilometers']],
         ['exifEX:SensitivityType', ['8', '12', '01', 'ISO Speed']],
-        ['exifEX:CompositeImage', ['4', '12', '01', 'General Composite Image']]
+        ['exifEX:CompositeImage', ['4', '12', '01', 'General Composite Image']],
+        ['exifEX:NoiseReduction', ['4', '12', '01', 'Low strength noise reduction']],
+        ['exifEX:DistortionCorrection', ['2', '10', '01', 'Applied']],
+        ['exifEX:ChromaticAberrationCorrection', ['2', '10', '01', 'Applied']],
+        ['exifEX:ShadingCorrection', ['2', '10', '01', 'Applied']],
+        ['exifEX:GPSAltitudeRef', ['4', '12', '01', 'Sea level']]
     ]) {
         it(`should keep a value of ${name} that the specification does not list`, () => {
             expectUnchanged(name, unlistedCodes.concat(['', ' ']));
@@ -546,6 +558,50 @@ describe('xmp-tag-names', () => {
         expect(XmpTagNames['exifEX:CompositeImage']('2')).to.equal('General Composite Image');
         expect(XmpTagNames['exifEX:CompositeImage']('3')).to.equal('Composite Image Captured While Shooting');
     });
+
+    it('should describe exifEX:LightSource as exif:LightSource', () => {
+        expect(XmpTagNames['exifEX:LightSource']('10')).to.equal('Cloudy weather');
+        expect(XmpTagNames['exifEX:LightSource']('34')).to.equal('Warm white LED (L 2600 – 3250K)');
+        expect(XmpTagNames['exifEX:LightSource']('255')).to.equal('Other light source');
+        expect(XmpTagNames['exifEX:LightSource'](' 10 ')).to.equal('Cloudy weather');
+        expect(XmpTagNames['exifEX:LightSource']('5')).to.equal('Unknown');
+        for (const value of ['0', '5', '10', '100', '010', '+3', 'Fluorescent', '']) {
+            expect(XmpTagNames['exifEX:LightSource'](value), value).to.equal(XmpTagNames['exif:LightSource'](value));
+        }
+    });
+
+    it('should report correct description for exifEX:NoiseReduction', () => {
+        expect(XmpTagNames['exifEX:NoiseReduction']('2')).to.equal('Normal strength noise reduction');
+    });
+
+    for (const name of ['exifEX:DistortionCorrection', 'exifEX:ChromaticAberrationCorrection', 'exifEX:ShadingCorrection']) {
+        it(`should report correct description for ${name}`, () => {
+            expect(XmpTagNames[name]('0')).to.equal('Not applied');
+            expect(XmpTagNames[name]('1')).to.equal('Applied');
+        });
+    }
+
+    it('should report correct description for exifEX:GPSAltitudeRef', () => {
+        expect(XmpTagNames['exifEX:GPSAltitudeRef']('0')).to.equal('Positive ellipsoidal height (at or above ellipsoidal surface)');
+        expect(XmpTagNames['exifEX:GPSAltitudeRef']('1')).to.equal('Negative ellipsoidal height (below ellipsoidal surface)');
+        expect(XmpTagNames['exifEX:GPSAltitudeRef']('2')).to.equal('Positive sea level value (at or above sea level reference)');
+        expect(XmpTagNames['exifEX:GPSAltitudeRef']('3')).to.equal('Negative sea level value (below sea level reference)');
+        expect(XmpTagNames['exifEX:GPSAltitudeRef'](' 0 ')).to.equal('Positive ellipsoidal height (at or above ellipsoidal surface)');
+    });
+
+    for (const name of ['exifEX:InteroperabilityIndex', 'exif:InteroperabilityIndex']) {
+        it(`should report correct description for ${name}`, () => {
+            expect(XmpTagNames[name]('R98')).to.equal('Exif R98 file or DCF basic file');
+            expect(XmpTagNames[name]('THM')).to.equal('DCF thumbnail file');
+            expect(XmpTagNames[name]('R03')).to.equal('DCF option file');
+            expect(XmpTagNames[name](' R98 ')).to.equal('Exif R98 file or DCF basic file');
+            expect(XmpTagNames[name]('\nR98\n')).to.equal('Exif R98 file or DCF basic file');
+        });
+
+        it(`should keep a value of ${name} that the specification does not list`, () => {
+            expectUnchanged(name, ['N', 'r98', 'R9', 'R98X', 'R98 THM', 'constructor', 'toString', '__proto__', 'Exif R98 file or DCF basic file', '', ' ']);
+        });
+    }
 
     it('should keep a value of exif:SensitivityType that the specification does not list', () => {
         expectUnchanged('exif:SensitivityType', ['8', '12', 'ISO Speed', '']);
@@ -574,7 +630,14 @@ describe('xmp-tag-names', () => {
         ['exif:GPSDestDistanceRef', [['K'], ['M'], ['N']], TagNamesGpsIfd[0x0019]],
         ['exif:SensitivityType', [0, 1, 2, 3, 4, 5, 6, 7], TagNamesExifIfd[0x8830]],
         ['exifEX:SensitivityType', [0, 1, 2, 3, 4, 5, 6, 7], TagNamesExifIfd[0x8830]],
-        ['exifEX:CompositeImage', [0, 1, 2, 3], TagNamesExifIfd[0xa460]]
+        ['exifEX:CompositeImage', [0, 1, 2, 3], TagNamesExifIfd[0xa460]],
+        ['exifEX:LightSource', [0, 1, 2, 3, 4, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 255], TagNamesExifIfd[0x9208]],
+        ['exifEX:NoiseReduction', [0, 1, 2, 3], TagNamesExifIfd[0xa412]],
+        ['exifEX:DistortionCorrection', [0, 1], TagNamesExifIfd[0xa40f]],
+        ['exifEX:ChromaticAberrationCorrection', [0, 1], TagNamesExifIfd[0xa410]],
+        ['exifEX:ShadingCorrection', [0, 1], TagNamesExifIfd[0xa411]],
+        ['exifEX:InteroperabilityIndex', [['R98'], ['THM'], ['R03']], TagNamesInteroperabilityIfd[0x0001]],
+        ['exif:InteroperabilityIndex', [['R98'], ['THM'], ['R03']], TagNamesInteroperabilityIfd[0x0001]]
     ]) {
         it(`should describe ${name} as the Exif tag of the same name`, () => {
             expect(tag.name).to.equal(name.split(':')[1]);

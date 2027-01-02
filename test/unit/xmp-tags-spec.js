@@ -787,6 +787,29 @@ describe('xmp-tags', function () {
                 });
             });
 
+            it('should describe a listed code of a property in the exifEX namespace', () => {
+                const xmlString = getXmlString(`
+                    <rdf:Description xmlns:exifEX="http://cipa.jp/exif/1.0/" exifEX:InteroperabilityIndex="R98">
+                        <exifEX:GPSAltitudeRef>0</exifEX:GPSAltitudeRef>
+                    </rdf:Description>
+                `);
+                const dataView = getDataView(xmlString);
+                const tags = read(dataView, [{dataOffset: 0, length: xmlString.length}], domParser);
+                expect(tags).to.deep.equal({
+                    _raw: xmlString,
+                    InteroperabilityIndex: {
+                        value: 'R98',
+                        attributes: {},
+                        description: 'Exif R98 file or DCF basic file'
+                    },
+                    GPSAltitudeRef: {
+                        value: '0',
+                        attributes: {},
+                        description: 'Positive ellipsoidal height (at or above ellipsoidal surface)'
+                    }
+                });
+            });
+
             it('should be able to read a nested rdf:Description with qualifier inside a normal simple value', () => {
                 const xmlString = getXmlString(`
                     <rdf:Description xmlns:xmp="http://ns.example.com/xmp" xmlns:Iptc4xmpCore="http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/">

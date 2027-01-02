@@ -171,3 +171,6 @@ These descriptions differ from what the Exif specification says, and each one wa
 - `SourceImageNumberOfCompositeImage` with 0 as its second number is described by both numbers, though the value is not valid.
 - `ComponentsConfiguration` leaves a reserved component value out of the description.
 - The XMP properties `exif:SubjectDistance` and `exif:BrightnessValue` keep their fraction for the numerators that Exif reserves for an unknown or infinite value. No file we have seen stores one as a fraction.
+- `GPSAltitudeRef` 0 and 1 are described as `Sea level` and `Sea level reference (negative value)`, as in Exif 2.32, and the XMP property `exif:GPSAltitudeRef` with them. Exif 3.0 corrected the two values to heights above and below the ellipsoid, and a file does not say which definition its writer followed. `exifEX:GPSAltitudeRef`, the name CIPA DC-010 gives the Exif 3.0 definition, has the Exif 3.0 texts.
+- The XMP properties `exif:GPSAltitudeRef` and `exif:LightSource` describe every value of the Exif tag. CIPA DC-010-2026 lists `GPSAltitudeRef` 2 and 3 and `LightSource` 25 to 34 only under the `exifEX:` names.
+- The interoperability index is described under `exifEX:InteroperabilityIndex`, the name files have. CIPA DC-010-2026 prints the name as `exifEX:InteroprabilityIndex`.
