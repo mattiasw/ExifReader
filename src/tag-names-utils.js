@@ -147,7 +147,7 @@ export function getCalculatedGpsValue(value) {
 /**
  * Describes the quotient of a rational. A zero denominator has none, and a
  * description function that returns undefined gives the tag the description n/d.
- * @param {Array} value A [numerator, denominator] pair, of numbers or, in XMP, strings.
+ * @param {Array} value A [numerator, denominator] pair.
  * @param {function(number): string} describe Gets the quotient.
  * @returns {string|undefined} The description, or undefined if the denominator is zero.
  */
@@ -159,11 +159,16 @@ export function describeQuotient(value, describe) {
  * Describes one of the rationals of a tag that has several.
  * @param {Array} value A [numerator, denominator] pair.
  * @returns {string} The quotient, or n/d if the denominator is zero.
+ * @throws {TypeError} For a plain number, so that the tag is described as its
+ *     plain values.
  */
 export function getQuotientText(value) {
+    if (typeof value === 'number') {
+        throw new TypeError('Expected a rational.');
+    }
     return describeQuotient(value, String) || 'n/d';
 }
 
 export function hasZeroDenominator(value) {
-    return Number(value[1]) === 0;
+    return value[1] === 0;
 }

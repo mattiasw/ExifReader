@@ -126,7 +126,7 @@ export default {
 
 function fraction(func, value) {
     if (isFraction(value)) {
-        return func(value.split('/')) || value;
+        return func(value.split('/').map(Number)) || value;
     }
     return value;
 }
