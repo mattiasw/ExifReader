@@ -26,6 +26,14 @@ export function getSensitivityTypeDescription(value) {
     }, value);
 }
 
+export function getBrightnessValueDescription(value) {
+    // The Exif specification reserves the numerator 0xffffffff, which is -1 in a signed rational.
+    if (value[0] === 0xffffffff || value[0] === -1) {
+        return 'Unknown';
+    }
+    return undefined;
+}
+
 export function getMaxApertureValueDescription(value) {
     return describeQuotient(value, (quotient) => Math.pow(Math.sqrt(2), quotient).toFixed(2));
 }

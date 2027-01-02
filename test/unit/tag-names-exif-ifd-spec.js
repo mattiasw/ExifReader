@@ -175,7 +175,18 @@ describe('tag-names-exif-ifd', () => {
     });
 
     it('should have tag BrightnessValue', () => {
-        expect(TagNamesExifIfd[0x9203]).to.equal('BrightnessValue');
+        expect(TagNamesExifIfd[0x9203].name).to.equal('BrightnessValue');
+    });
+
+    it('should describe a BrightnessValue with numerator 0xFFFFFFFF as unknown', () => {
+        expect(TagNamesExifIfd[0x9203].description([-1, 1])).to.equal('Unknown');
+        expect(TagNamesExifIfd[0x9203].description([-1, 100])).to.equal('Unknown');
+        expect(TagNamesExifIfd[0x9203].description([0xffffffff, 1])).to.equal('Unknown');
+    });
+
+    it('should leave any other BrightnessValue to the default description', () => {
+        expect(TagNamesExifIfd[0x9203].description([-150, 100])).to.equal(undefined);
+        expect(TagNamesExifIfd[0x9203].description([0, 1])).to.equal(undefined);
     });
 
     it('should have tag ExposureBiasValue', () => {

@@ -66,6 +66,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   decimal GPS coordinates.
 - `YCbCrCoefficients` and `ReferenceBlackWhite` stored as integers or
   floating-point numbers are described as those numbers instead of `NaN`.
+- `BrightnessValue` is described as `Unknown` for numerator 0xFFFFFFFF, as the
+  Exif specification defines it, instead of as a number such as `-1`. That is
+  the numerator -1 in a signed rational, so a brightness stored as `-1/1` or
+  `-1/100` is also `Unknown`. `value` is unchanged.
 
 ## [4.60.1] - 2026-12-28
 
