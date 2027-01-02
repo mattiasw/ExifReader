@@ -145,17 +145,6 @@ export function getCalculatedGpsValue(value) {
 }
 
 /**
- * Describes the quotient of a rational. A zero denominator has none, and a
- * description function that returns undefined gives the tag the description n/d.
- * @param {Array} value A [numerator, denominator] pair.
- * @param {function(number): string} describe Gets the quotient.
- * @returns {string|undefined} The description, or undefined if the denominator is zero.
- */
-export function describeQuotient(value, describe) {
-    return hasZeroDenominator(value) ? undefined : describe(value[0] / value[1]);
-}
-
-/**
  * Describes one of the rationals of a tag that has several.
  * @param {Array} value A [numerator, denominator] pair.
  * @returns {string} The quotient, or n/d if the denominator is zero.
@@ -167,6 +156,18 @@ export function getQuotientText(value) {
         throw new TypeError('Expected a rational.');
     }
     return describeQuotient(value, String) || 'n/d';
+}
+
+/**
+ * Describes the quotient of a rational. It returns undefined for a zero
+ * denominator, and a rational tag whose description function returns undefined
+ * is described as n/d.
+ * @param {Array} value A [numerator, denominator] pair.
+ * @param {function(number): string} describe Gets the quotient.
+ * @returns {string|undefined} The description, or undefined if the denominator is zero.
+ */
+export function describeQuotient(value, describe) {
+    return hasZeroDenominator(value) ? undefined : describe(value[0] / value[1]);
 }
 
 export function hasZeroDenominator(value) {

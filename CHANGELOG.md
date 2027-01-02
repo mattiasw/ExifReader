@@ -46,17 +46,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   description was one value off: `1`, a full-resolution image, was described as
   `Reduced-resolution image`. The value `0`, which TIFF 6.0 does not define, is
   `Unknown`.
-- Tags without a value, stored as a rational with a zero denominator, are
-  described as `n/d`, as tags without a description function of their own
-  already were. Exif `FNumber`, `FocalLength` and `ShutterSpeedValue` were
-  described as `f/NaN`, `NaN mm` and `1/NaN` for `0/0`, and `GPSAltitude` as
-  `NaN m`. The other tags are `ExposureTime`, `ApertureValue`,
-  `MaxApertureValue`, `SubjectDistance`, `DigitalZoomRatio`, `XResolution`,
-  `YResolution`, `XPosition`, `YPosition`, `YCbCrCoefficients`,
-  `ReferenceBlackWhite`, `GPSTimeStamp` and the six tags for the ambient
-  conditions. An unknown focal length in `LensSpecification` is `?`, as an
-  unknown F number is. In XMP, such a value is described as its text, `0/0`.
-  The decimal GPS coordinates keep the number `NaN`.
+- Rational tags with a description function of their own are described as `n/d`
+  when the denominator is zero, as other rational tags already were. `FNumber`
+  and `GPSAltitude` of `0/0` were `f/NaN` and `NaN m`, `XResolution` of `300/0`
+  was `Infinity`, and `ExposureTime` of `0/0` was `0/0`. In a tag with several
+  values it is the value concerned, as in `n/d:n/d:n/d` for `GPSTimeStamp`. An
+  unknown focal length in `LensSpecification` is `?`, as an unknown F number
+  already was. The XMP tags are described as their text, such as `0/0`. The
+  descriptions that `SubjectDistance` and `DigitalZoomRatio` have for a
+  numerator that Exif reserves, such as 0, are unchanged, and so are the
+  decimal GPS coordinates.
+- `YCbCrCoefficients` and `ReferenceBlackWhite` stored as integers or
+  floating-point numbers are described as those numbers instead of `NaN`.
 
 ## [4.60.1] - 2026-12-28
 
