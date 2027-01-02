@@ -34,6 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `No prediction scheme used before coding` and `Horizontal differencing`. An
   image with horizontal differencing has `Horizontal differencing` where it had
   `2`.
+- `ColorimetricReference` `0` and `1` are described as `Scene-referred` and
+  `Output-referred`, as in version 1.6.0.0 of the DNG specification.
 
 ### Fixed
 

@@ -198,6 +198,13 @@ export function getMakerNoteSafetyDescription(value) {
     }, value);
 }
 
+export function getColorimetricReferenceDescription(value) {
+    return findTableDescription({
+        0: 'Scene-referred',
+        1: 'Output-referred'
+    }, value);
+}
+
 export function getProfileEmbedPolicyDescription(value) {
     return getTableDescription({
         0: 'Allow Copying',
