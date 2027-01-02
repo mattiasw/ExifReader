@@ -38,6 +38,7 @@ import {
 import {
     getAccelerationDescription,
     getAmbientTemperatureDescription,
+    getBrightnessValueDescription,
     getCFAPatternDescription,
     getCameraElevationAngleDescription,
     getCompositeImageDescription,
@@ -292,7 +293,7 @@ export const ComponentsConfiguration = {name: 'ComponentsConfiguration', ids: [0
 export const CompressedBitsPerPixel = {name: 'CompressedBitsPerPixel', ids: [0x9102], group: 'exif', dictionary: 'exif', reader: exifBlockReader};
 export const ShutterSpeedValue = {name: 'ShutterSpeedValue', ids: [0x9201], group: 'exif', dictionary: 'exif', description: getShutterSpeedValueDescription, reader: exifBlockReader};
 export const ApertureValue = {name: 'ApertureValue', ids: [0x9202], group: 'exif', dictionary: 'exif', description: getApertureValueDescription, reader: exifBlockReader};
-export const BrightnessValue = {name: 'BrightnessValue', ids: [0x9203], group: 'exif', dictionary: 'exif', reader: exifBlockReader};
+export const BrightnessValue = {name: 'BrightnessValue', ids: [0x9203], group: 'exif', dictionary: 'exif', description: getBrightnessValueDescription, reader: exifBlockReader};
 export const ExposureBiasValue = {name: 'ExposureBiasValue', ids: [0x9204], group: 'exif', dictionary: 'exif', reader: exifBlockReader};
 export const MaxApertureValue = {name: 'MaxApertureValue', ids: [0x9205], group: 'exif', dictionary: 'exif', description: getMaxApertureValueDescription, reader: exifBlockReader};
 export const SubjectDistance = {name: 'SubjectDistance', ids: [0x9206], group: 'exif', dictionary: 'exif', description: getSubjectDistanceDescription, reader: exifBlockReader};

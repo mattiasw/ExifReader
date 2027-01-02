@@ -54,6 +54,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Unknown`.
 - `ResolutionUnit` with the value `1` is described as `No absolute unit`, as in
   TIFF 6.0, instead of `Unknown`. It is the same for the XMP tag.
+- `BrightnessValue` is described as `Unknown` for numerator 0xFFFFFFFF, as the
+  Exif specification defines it, instead of as a number such as `-1`.
 
 ## [4.60.1] - 2026-12-28
 
