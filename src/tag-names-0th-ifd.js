@@ -29,6 +29,7 @@ import {
     decodeXPValue,
     getDngVersionDescription,
     getMakerNoteSafetyDescription,
+    getColorimetricReferenceDescription,
     getProfileEmbedPolicyDescription,
     getPreviewColorSpaceDescription,
     getProfileHueSatMapEncodingDescription,
@@ -251,7 +252,10 @@ export default {
     0xc690: 'AsShotPreProfileMatrix',
     0xc691: 'CurrentICCProfile',
     0xc692: 'CurrentPreProfileMatrix',
-    0xc6bf: 'ColorimetricReference',
+    0xc6bf: {
+        name: 'ColorimetricReference',
+        description: getColorimetricReferenceDescription
+    },
     0xc6c5: 'SRawType',
     0xc6d2: 'PanasonicTitle',
     0xc6d3: 'PanasonicTitle2',

@@ -6,6 +6,7 @@
 
 import {
     decodeXPValue,
+    getColorimetricReferenceDescription,
     getCompressionDescription,
     getCopyrightDescription,
     getDefaultBlackRenderDescription,
@@ -228,7 +229,7 @@ export const AsShotICCProfile = {name: 'AsShotICCProfile', ids: [0xc68f], group:
 export const AsShotPreProfileMatrix = {name: 'AsShotPreProfileMatrix', ids: [0xc690], group: 'exif', dictionary: '0th', reader: exifBlockReader};
 export const CurrentICCProfile = {name: 'CurrentICCProfile', ids: [0xc691], group: 'exif', dictionary: '0th', reader: exifBlockReader};
 export const CurrentPreProfileMatrix = {name: 'CurrentPreProfileMatrix', ids: [0xc692], group: 'exif', dictionary: '0th', reader: exifBlockReader};
-export const ColorimetricReference = {name: 'ColorimetricReference', ids: [0xc6bf], group: 'exif', dictionary: '0th', reader: exifBlockReader};
+export const ColorimetricReference = {name: 'ColorimetricReference', ids: [0xc6bf], group: 'exif', dictionary: '0th', description: getColorimetricReferenceDescription, reader: exifBlockReader};
 export const SRawType = {name: 'SRawType', ids: [0xc6c5], group: 'exif', dictionary: '0th', reader: exifBlockReader};
 export const PanasonicTitle = {name: 'PanasonicTitle', ids: [0xc6d2], group: 'exif', dictionary: '0th', reader: exifBlockReader};
 export const PanasonicTitle2 = {name: 'PanasonicTitle2', ids: [0xc6d3], group: 'exif', dictionary: '0th', reader: exifBlockReader};

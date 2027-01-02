@@ -656,7 +656,10 @@ describe('tag-names-0th-ifd', () => {
     });
 
     it('should have tag ColorimetricReference', () => {
-        expect(TagNames0thIfd[0xc6bf]).to.equal('ColorimetricReference');
+        expect(TagNames0thIfd[0xc6bf].name).to.equal('ColorimetricReference');
+        expect(TagNames0thIfd[0xc6bf].description(0)).to.equal('Scene-referred');
+        expect(TagNames0thIfd[0xc6bf].description(1)).to.equal('Output-referred');
+        expect(TagNames0thIfd[0xc6bf].description(2)).to.equal(undefined);
     });
 
     it('should have tag SRawType', () => {
