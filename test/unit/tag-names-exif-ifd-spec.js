@@ -976,6 +976,9 @@ describe('tag-names-exif-ifd', () => {
         expect(TagNamesExifIfd[0xa432].description([[50, 1], [50, 1], [0, 0], [0, 0]])).to.equal('50 mm f/?');
         expect(TagNamesExifIfd[0xa432].description([[0, 0], [0, 0], [0, 0], [0, 0]])).to.equal('? mm f/?');
         expect(TagNamesExifIfd[0xa432].description([[0, 0], [55, 1], [35, 10], [56, 10]])).to.equal('?-55 mm f/3.5-5.6');
+        expect(TagNamesExifIfd[0xa432].description([[0, 0], [0, 0], [0, 0], [56, 10]])).to.equal('? mm f/?-5.6');
+        expect(TagNamesExifIfd[0xa432].description([[0, 0], [0, 0], [35, 10], [0, 0]])).to.equal('? mm f/3.5-?');
+        expect(TagNamesExifIfd[0xa432].description([[0, 0], [0, 1], [0, 0], [56, 10]])).to.equal('? mm f/5.6');
     });
 
     it('should have tag LensMake', () => {

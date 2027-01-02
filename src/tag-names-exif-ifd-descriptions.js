@@ -357,7 +357,7 @@ export function getNoiseReductionDescription(value) {
 export function getLensSpecificationDescription(value) {
     const focalLengthFrom = getLensNumber(value[0]);
     const focalLengthTo = getLensNumber(value[1]);
-    const isOneFocalLength = isOneNumber(focalLengthFrom, focalLengthTo);
+    const isOneFocalLength = focalLengthTo !== '?' && isOneNumber(focalLengthFrom, focalLengthTo);
     return `${getLensRange(focalLengthFrom, focalLengthTo)} mm f/${getLensApertures(value[2], value[3], isOneFocalLength)}`;
 }
 
