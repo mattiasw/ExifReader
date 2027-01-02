@@ -7,6 +7,7 @@ import TagNamesCommon from './tag-names-common.js';
 import {
     getOECFDescription,
     getSensitivityTypeDescription,
+    getBrightnessValueDescription,
     getMaxApertureValueDescription,
     getSubjectDistanceDescription,
     getFlashDescription,
@@ -90,7 +91,10 @@ export default {
         'name': 'ApertureValue',
         'description': TagNamesCommon.ApertureValue
     },
-    0x9203: 'BrightnessValue',
+    0x9203: {
+        'name': 'BrightnessValue',
+        'description': getBrightnessValueDescription
+    },
     0x9204: 'ExposureBiasValue',
     0x9205: {
         'name': 'MaxApertureValue',
