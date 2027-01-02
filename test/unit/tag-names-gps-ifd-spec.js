@@ -104,6 +104,8 @@ describe('tag-names-gps-ifd', () => {
         expect(TagNamesGpsIfd[0x0007].description([[12, 2], [0, 1], [3248, 100]])).to.equal('06:00:32.48');
         expect(TagNamesGpsIfd[0x0007].description([[12, 2], [0, 1], [248, 100]])).to.equal('06:00:02.48');
         expect(TagNamesGpsIfd[0x0007].description([[12, 2], [0, 1], [200, 100]])).to.equal('06:00:02');
+        expect(TagNamesGpsIfd[0x0007].description([[12, 2], [7, 1], [0, 0]])).to.equal('06:07:n/d');
+        expect(TagNamesGpsIfd[0x0007].description([[0, 0], [0, 0], [0, 0]])).to.equal('n/d:n/d:n/d');
     });
 
     it('should have tag GPSSatellites', () => {

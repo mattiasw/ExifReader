@@ -54,6 +54,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Unknown`.
 - `ResolutionUnit` with the value `1` is described as `No absolute unit`, as in
   TIFF 6.0, instead of `Unknown`. It is the same for the XMP tag.
+- Rational tags with a description function of their own are described as `n/d`
+  when the denominator is zero, as other rational tags already were. `FNumber`
+  and `GPSAltitude` of `0/0` were `f/NaN` and `NaN m`, `XResolution` of `300/0`
+  was `Infinity`, and `ExposureTime` of `0/0` was `0/0`. In a tag with several
+  values it is the value concerned, as in `n/d:n/d:n/d` for `GPSTimeStamp`. An
+  unknown focal length in `LensSpecification` is `?`, as an unknown F number
+  already was. The XMP tags are described as their text, such as `0/0`. The
+  descriptions that `SubjectDistance` and `DigitalZoomRatio` have for a
+  numerator that Exif reserves, such as 0, are unchanged, and so are the
+  decimal GPS coordinates.
+- `YCbCrCoefficients` and `ReferenceBlackWhite` stored as integers or
+  floating-point numbers are described as those numbers instead of `NaN`.
 - `BrightnessValue` is described as `Unknown` for numerator 0xFFFFFFFF, as the
   Exif specification defines it, instead of as a number such as `-1`. That is
   the numerator -1 in a signed rational, so a brightness stored as `-1/1` or

@@ -106,7 +106,7 @@ export default {
     'exif:ExposureProgram': (value) => integer(getExposureProgramDescription, value),
     'exif:ExposureTime'(value) {
         if (isFraction(value)) {
-            return getExposureTimeDescription(value.split('/').map((number) => parseInt(number, 10)));
+            return getExposureTimeDescription(value.split('/').map((number) => parseInt(number, 10))) || value;
         }
         return value;
     },
@@ -126,7 +126,7 @@ export default {
 
 function fraction(func, value) {
     if (isFraction(value)) {
-        return func(value.split('/'));
+        return func(value.split('/').map(Number)) || value;
     }
     return value;
 }

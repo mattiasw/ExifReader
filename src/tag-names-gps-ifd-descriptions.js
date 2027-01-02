@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-import {getPrintableStringsText} from './tag-names-utils.js';
+import {describeQuotient, getPrintableStringsText, getQuotientText} from './tag-names-utils.js';
 
 export function getGPSVersionIDDescription(value) {
     const text = getPrintableStringsText(value);
@@ -55,16 +55,16 @@ export function getGPSAltitudeRefDescription(value) {
 }
 
 export function getGPSAltitudeDescription(value) {
-    return (value[0] / value[1]) + ' m';
+    return describeQuotient(value, (quotient) => quotient + ' m');
 }
 
 export function getGPSTimeStampDescription(values) {
-    return values.map(([numerator, denominator]) => {
-        const num = numerator / denominator;
-        if (/^\d(\.|$)/.test(`${num}`)) {
-            return `0${num}`;
+    return values.map((value) => {
+        const text = getQuotientText(value);
+        if (/^\d(\.|$)/.test(text)) {
+            return `0${text}`;
         }
-        return num;
+        return text;
     }).join(':');
 }
 
