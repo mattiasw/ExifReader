@@ -143,3 +143,33 @@ function isRationalPair(value) {
 export function getCalculatedGpsValue(value) {
     return (value[0][0] / value[0][1]) + (value[1][0] / value[1][1]) / 60 + (value[2][0] / value[2][1]) / 3600;
 }
+
+/**
+ * Describes one of the rationals of a tag that has several.
+ * @param {Array} value A [numerator, denominator] pair.
+ * @returns {string} The quotient, or n/d if the denominator is zero.
+ * @throws {TypeError} For a plain number, so that the tag is described as its
+ *     plain values.
+ */
+export function getQuotientText(value) {
+    if (typeof value === 'number') {
+        throw new TypeError('Expected a rational.');
+    }
+    return describeQuotient(value, String) || 'n/d';
+}
+
+/**
+ * Describes the quotient of a rational. It returns undefined for a zero
+ * denominator, and a rational tag whose description function returns undefined
+ * is described as n/d.
+ * @param {Array} value A [numerator, denominator] pair.
+ * @param {function(number): string} describe Gets the quotient.
+ * @returns {string|undefined} The description, or undefined if the denominator is zero.
+ */
+export function describeQuotient(value, describe) {
+    return hasZeroDenominator(value) ? undefined : describe(value[0] / value[1]);
+}
+
+export function hasZeroDenominator(value) {
+    return value[1] === 0;
+}

@@ -4,7 +4,7 @@
 
 import ByteOrder from './byte-order.js';
 import Types, {getShortAt} from './types.js';
-import {findTableDescription, getTableDescription} from './tag-names-utils.js';
+import {describeQuotient, findTableDescription, getTableDescription, hasZeroDenominator} from './tag-names-utils.js';
 
 // The description is several times the size of the pattern, so a pattern far
 // larger than that of any sensor is left as raw data.
@@ -27,7 +27,7 @@ export function getSensitivityTypeDescription(value) {
 }
 
 export function getMaxApertureValueDescription(value) {
-    return Math.pow(Math.sqrt(2), value[0] / value[1]).toFixed(2);
+    return describeQuotient(value, (quotient) => Math.pow(Math.sqrt(2), quotient).toFixed(2));
 }
 
 export function getSubjectDistanceDescription(value) {
@@ -38,7 +38,7 @@ export function getSubjectDistanceDescription(value) {
     if (value[0] === 0xffffffff) {
         return 'Infinity';
     }
-    return (value[0] / value[1]) + ' m';
+    return describeQuotient(value, (quotient) => quotient + ' m');
 }
 
 export function getFlashDescription(value) {
@@ -172,7 +172,7 @@ function getAmbientValueDescription(value, unit) {
     if (value[1] === 0xffffffff || value[1] === -1) {
         return 'Unknown';
     }
-    return (value[0] / value[1]) + unit;
+    return describeQuotient(value, (quotient) => quotient + unit);
 }
 
 export function getSpatialFrequencyResponseDescription() {
@@ -283,7 +283,7 @@ export function getDigitalZoomRatioDescription(value) {
     if (value[0] === 0) {
         return 'Digital zoom was not used';
     }
-    return '' + (value[0] / value[1]);
+    return describeQuotient(value, String);
 }
 
 export function getGainControlDescription(value) {
@@ -355,9 +355,9 @@ export function getNoiseReductionDescription(value) {
 }
 
 export function getLensSpecificationDescription(value) {
-    const focalLengthFrom = getRoundedRational(value[0]);
-    const focalLengthTo = getRoundedRational(value[1]);
-    const isOneFocalLength = isOneNumber(focalLengthFrom, focalLengthTo);
+    const focalLengthFrom = getLensNumber(value[0]);
+    const focalLengthTo = getLensNumber(value[1]);
+    const isOneFocalLength = focalLengthTo !== '?' && isOneNumber(focalLengthFrom, focalLengthTo);
     return `${getLensRange(focalLengthFrom, focalLengthTo)} mm f/${getLensApertures(value[2], value[3], isOneFocalLength)}`;
 }
 
@@ -378,8 +378,8 @@ function getLensRange(from, to) {
 }
 
 function getLensApertures(wide, long, isOneFocalLength) {
-    const apertureWide = getLensAperture(wide);
-    const apertureLong = getLensAperture(long);
+    const apertureWide = getLensNumber(wide);
+    const apertureLong = getLensNumber(long);
     // Both F numbers are for the same focal length, so a known one is enough.
     if (isOneFocalLength && (apertureWide === '?' || apertureLong === '?')) {
         return `${apertureWide === '?' ? apertureLong : apertureWide}`;
@@ -387,14 +387,6 @@ function getLensApertures(wide, long, isOneFocalLength) {
     return getLensRange(apertureWide, apertureLong);
 }
 
-function getLensAperture(rational) {
-    return isKnownRational(rational) ? getRoundedRational(rational) : '?';
-}
-
-function getRoundedRational(rational) {
-    return parseFloat((rational[0] / rational[1]).toFixed(5));
-}
-
-function isKnownRational(rational) {
-    return rational[1] !== 0;
+function getLensNumber(rational) {
+    return hasZeroDenominator(rational) ? '?' : parseFloat((rational[0] / rational[1]).toFixed(5));
 }
