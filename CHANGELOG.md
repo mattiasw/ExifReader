@@ -20,6 +20,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `PhotometricInterpretation` `0`, `1`, `3`, `4`, `5` and `8`. An LZW compressed
   image has `LZW` where it had `5`. It is the same for the XMP tags
   `tiff:Compression` and `tiff:PhotometricInterpretation`.
+- More XMP tags are described in words, as the Exif tags of the same names are:
+  `tiff:YCbCrPositioning`, `exif:GPSAltitudeRef`, `exif:GPSStatus`,
+  `exif:GPSMeasureMode`, `exif:GPSSpeedRef`, `exif:GPSTrackRef`,
+  `exif:GPSImgDirectionRef`, `exif:GPSDestBearingRef`,
+  `exif:GPSDestDistanceRef`, `exif:GPSDifferential`, `exifEX:CompositeImage`,
+  `exifEX:SensitivityType` and `exif:SensitivityType`, the name some files use
+  for the sensitivity type instead of `exifEX:SensitivityType`. An
+  `exif:GPSAltitudeRef` of `0` is described as `Sea level` where it was `0`. A
+  value that the specification does not list, or that is stored as text, is
+  kept as it is.
 
 ### Fixed
 

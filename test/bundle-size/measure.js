@@ -66,9 +66,9 @@ const IPTC_PER_TAG_PROOFS = [
     {marker: '\'Keywords\'', why: 'an unimported repeatable IPTC tag'}
 ];
 
-const SENSITIVITY_TYPE_TABLE = {
-    marker: 'Recommended Exposure Index',
-    why: 'the SensitivityType table in tag-names-exif-ifd-descriptions.js, which XMP does not describe'
+const SECURITY_CLASSIFICATION_TABLE = {
+    marker: 'Top Secret',
+    why: 'the SecurityClassification table in tag-names-exif-ifd-descriptions.js, which XMP does not describe'
 };
 
 const ABSENCE_CHECKS = {
@@ -76,7 +76,7 @@ const ABSENCE_CHECKS = {
     'composable-jpeg-iptc-byline': PER_TAG_PROOFS.concat([DATETIME_DESCRIPTOR], TAG_FILTER_MARKERS, IPTC_PER_TAG_PROOFS),
     'composable-tiff-floor': PER_TAG_PROOFS.concat([DATETIME_DESCRIPTOR], TAG_FILTER_MARKERS),
     'composable-jpeg-datetime': PER_TAG_PROOFS.concat(TAG_FILTER_MARKERS),
-    'composable-jpeg-xmp': [SENSITIVITY_TYPE_TABLE],
+    'composable-jpeg-xmp': [SECURITY_CLASSIFICATION_TABLE],
     'composable-tiff-gps': [
         DATETIME_DESCRIPTOR,
         {marker: 'ExposureTime', why: 'an unimported Exif tag'},
@@ -132,7 +132,7 @@ const ALLOWED_MODULES = {
 // An absence proves nothing about a string no bundle ever holds, so each marker
 // the absence checks rely on is shown present somewhere, in the same bundler.
 const PRESENCE_CHECKS = {
-    'composable-jpeg-exif': PER_TAG_PROOFS.map(getMarker).concat([DATETIME_DESCRIPTOR.marker, 'ExposureTime', 'GPSSatellites', SENSITIVITY_TYPE_TABLE.marker]),
+    'composable-jpeg-exif': PER_TAG_PROOFS.map(getMarker).concat([DATETIME_DESCRIPTOR.marker, 'ExposureTime', 'GPSSatellites', SECURITY_CLASSIFICATION_TABLE.marker]),
     'composable-jpeg-datetime-filter': TAG_FILTER_MARKERS.map(getMarker),
     'legacy-stock': ['Photoshop 3.0', BUFFER_CODE].concat(getModuleMarkersLeftOut(), IPTC_PER_TAG_PROOFS.map(getMarker))
 };
