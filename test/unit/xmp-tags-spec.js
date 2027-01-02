@@ -764,6 +764,29 @@ describe('xmp-tags', function () {
                 });
             });
 
+            it('should describe a listed code stored as an attribute or an element and keep it as the value', () => {
+                const xmlString = getXmlString(`
+                    <rdf:Description xmlns:exif="http://ns.adobe.com/exif/1.0/" exif:GPSAltitudeRef="0">
+                        <exif:GPSSpeedRef>K</exif:GPSSpeedRef>
+                    </rdf:Description>
+                `);
+                const dataView = getDataView(xmlString);
+                const tags = read(dataView, [{dataOffset: 0, length: xmlString.length}], domParser);
+                expect(tags).to.deep.equal({
+                    _raw: xmlString,
+                    GPSAltitudeRef: {
+                        value: '0',
+                        attributes: {},
+                        description: 'Sea level'
+                    },
+                    GPSSpeedRef: {
+                        value: 'K',
+                        attributes: {},
+                        description: 'Kilometers per hour'
+                    }
+                });
+            });
+
             it('should be able to read a nested rdf:Description with qualifier inside a normal simple value', () => {
                 const xmlString = getXmlString(`
                     <rdf:Description xmlns:xmp="http://ns.example.com/xmp" xmlns:Iptc4xmpCore="http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/">

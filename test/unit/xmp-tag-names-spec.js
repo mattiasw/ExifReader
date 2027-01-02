@@ -6,6 +6,9 @@ import {expect} from 'chai';
 import fs from 'fs';
 import path from 'path';
 import {fileURLToPath} from 'url';
+import TagNames0thIfd from '../../src/tag-names-0th-ifd.js';
+import TagNamesExifIfd from '../../src/tag-names-exif-ifd.js';
+import TagNamesGpsIfd from '../../src/tag-names-gps-ifd.js';
 import XmpTagNames from '../../src/xmp-tag-names.js';
 
 const REPO_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -300,11 +303,24 @@ describe('xmp-tag-names', () => {
         }
     });
 
+    it('should report correct description for tiff:YCbCrPositioning', () => {
+        expect(XmpTagNames['tiff:YCbCrPositioning']('1')).to.equal('centered');
+        expect(XmpTagNames['tiff:YCbCrPositioning']('2')).to.equal('co-sited');
+        expect(XmpTagNames['tiff:YCbCrPositioning'](' 2 ')).to.equal('co-sited');
+    });
+
+    it('should keep a value of tiff:YCbCrPositioning that the specification does not list', () => {
+        expectUnchanged('tiff:YCbCrPositioning', ['3', ' 3 ', '0', '12', '1.0', 'Co-sited', 'Zentriert', '']);
+    });
+
     for (const name of [
         'tiff:Compression',
         'tiff:PhotometricInterpretation',
         'tiff:PlanarConfiguration',
         'tiff:ResolutionUnit',
+        'tiff:YCbCrPositioning',
+        'exif:GPSAltitudeRef',
+        'exif:GPSDifferential',
         'exif:ColorSpace',
         'exif:Contrast',
         'exif:CustomRendered',
@@ -321,7 +337,10 @@ describe('xmp-tag-names', () => {
         'exif:SensingMethod',
         'exif:Sharpness',
         'exif:SubjectDistanceRange',
-        'exif:WhiteBalance'
+        'exif:WhiteBalance',
+        'exif:SensitivityType',
+        'exifEX:SensitivityType',
+        'exifEX:CompositeImage'
     ]) {
         it(`should keep a value of ${name} that is not a whole number`, () => {
             expect(XmpTagNames[name]('Fluorescent')).to.equal('Fluorescent');
@@ -437,4 +456,127 @@ describe('xmp-tag-names', () => {
         expect(XmpTagNames['tiff:YResolution']('300000/1000')).to.equal('300');
         expect(XmpTagNames['tiff:YResolution']('300/0')).to.equal('300/0');
     });
+
+    it('should report correct description for exif:GPSAltitudeRef', () => {
+        expect(XmpTagNames['exif:GPSAltitudeRef']('0')).to.equal('Sea level');
+        expect(XmpTagNames['exif:GPSAltitudeRef']('1')).to.equal('Sea level reference (negative value)');
+        expect(XmpTagNames['exif:GPSAltitudeRef']('2')).to.equal('Positive sea level value (at or above sea level reference)');
+        expect(XmpTagNames['exif:GPSAltitudeRef']('3')).to.equal('Negative sea level value (below sea level reference)');
+    });
+
+    it('should keep a value of exif:GPSAltitudeRef that the specification does not list', () => {
+        expectUnchanged('exif:GPSAltitudeRef', ['4', '7', '01', '+0', 'Sea level', 'Normalnull', '']);
+    });
+
+    it('should report correct description for exif:GPSDifferential', () => {
+        expect(XmpTagNames['exif:GPSDifferential']('0')).to.equal('Measurement without differential correction');
+        expect(XmpTagNames['exif:GPSDifferential']('1')).to.equal('Differential correction applied');
+    });
+
+    it('should keep a value of exif:GPSDifferential that the specification does not list', () => {
+        expectUnchanged('exif:GPSDifferential', ['2', '01', 'Differential correction applied', '']);
+    });
+
+    it('should report correct description for exif:GPSStatus', () => {
+        expect(XmpTagNames['exif:GPSStatus']('A')).to.equal('Measurement in progress');
+        expect(XmpTagNames['exif:GPSStatus']('V')).to.equal('Measurement interrupted');
+    });
+
+    it('should report correct description for exif:GPSMeasureMode', () => {
+        expect(XmpTagNames['exif:GPSMeasureMode']('2')).to.equal('2-dimensional measurement');
+        expect(XmpTagNames['exif:GPSMeasureMode']('3')).to.equal('3-dimensional measurement');
+    });
+
+    it('should report correct description for exif:GPSSpeedRef', () => {
+        expect(XmpTagNames['exif:GPSSpeedRef']('K')).to.equal('Kilometers per hour');
+        expect(XmpTagNames['exif:GPSSpeedRef']('M')).to.equal('Miles per hour');
+        expect(XmpTagNames['exif:GPSSpeedRef']('N')).to.equal('Knots');
+    });
+
+    for (const name of ['exif:GPSTrackRef', 'exif:GPSImgDirectionRef', 'exif:GPSDestBearingRef']) {
+        it(`should report correct description for ${name}`, () => {
+            expect(XmpTagNames[name]('T')).to.equal('True direction');
+            expect(XmpTagNames[name]('M')).to.equal('Magnetic direction');
+        });
+    }
+
+    it('should report correct description for exif:GPSDestDistanceRef', () => {
+        expect(XmpTagNames['exif:GPSDestDistanceRef']('K')).to.equal('Kilometers');
+        expect(XmpTagNames['exif:GPSDestDistanceRef']('M')).to.equal('Miles');
+        expect(XmpTagNames['exif:GPSDestDistanceRef']('N')).to.equal('Nautical miles');
+    });
+
+    it('should describe a one-letter code with surrounding whitespace', () => {
+        expect(XmpTagNames['exif:GPSSpeedRef'](' K ')).to.equal('Kilometers per hour');
+        expect(XmpTagNames['exif:GPSSpeedRef']('\nK\n')).to.equal('Kilometers per hour');
+    });
+
+    for (const [name, unlistedCodes] of [
+        ['exif:GPSStatus', ['X', 'a', 'AV', 'Measurement in progress']],
+        ['exif:GPSMeasureMode', ['4', '0', '23', '3D', '2-dimensional measurement']],
+        ['exif:GPSSpeedRef', ['X', 'T', 'k', ' k ', 'KM', 'km/h']],
+        ['exif:GPSTrackRef', ['X', 'K', 't', 'TM', 'True direction']],
+        ['exif:GPSImgDirectionRef', ['X', 'K', 't', 'TM', 'True direction']],
+        ['exif:GPSDestBearingRef', ['X', 'K', 't', 'TM', 'True direction']],
+        ['exif:GPSDestDistanceRef', ['X', 'T', 'k', 'KM', 'Kilometers']],
+        ['exifEX:SensitivityType', ['8', '12', '01', 'ISO Speed']],
+        ['exifEX:CompositeImage', ['4', '12', '01', 'General Composite Image']]
+    ]) {
+        it(`should keep a value of ${name} that the specification does not list`, () => {
+            expectUnchanged(name, unlistedCodes.concat(['', ' ']));
+        });
+    }
+
+    for (const name of ['exif:SensitivityType', 'exifEX:SensitivityType']) {
+        it(`should report correct description for ${name}`, () => {
+            expect(XmpTagNames[name]('0')).to.equal('Unknown');
+            expect(XmpTagNames[name]('1')).to.equal('Standard Output Sensitivity');
+            expect(XmpTagNames[name]('2')).to.equal('Recommended Exposure Index');
+            expect(XmpTagNames[name]('3')).to.equal('ISO Speed');
+            expect(XmpTagNames[name]('4')).to.equal('Standard Output Sensitivity and Recommended Exposure Index');
+            expect(XmpTagNames[name]('5')).to.equal('Standard Output Sensitivity and ISO Speed');
+            expect(XmpTagNames[name]('6')).to.equal('Recommended Exposure Index and ISO Speed');
+            expect(XmpTagNames[name]('7')).to.equal('Standard Output Sensitivity, Recommended Exposure Index and ISO Speed');
+        });
+    }
+
+    it('should report correct description for exifEX:CompositeImage', () => {
+        expect(XmpTagNames['exifEX:CompositeImage']('0')).to.equal('Unknown');
+        expect(XmpTagNames['exifEX:CompositeImage']('1')).to.equal('Not a Composite Image');
+        expect(XmpTagNames['exifEX:CompositeImage']('2')).to.equal('General Composite Image');
+        expect(XmpTagNames['exifEX:CompositeImage']('3')).to.equal('Composite Image Captured While Shooting');
+    });
+
+    it('should keep a value of exif:SensitivityType that the specification does not list', () => {
+        expectUnchanged('exif:SensitivityType', ['8', '12', 'ISO Speed', '']);
+    });
+
+    for (const [name, exifValues, tag] of [
+        ['tiff:YCbCrPositioning', [1, 2], TagNames0thIfd[0x0213]],
+        ['exif:GPSAltitudeRef', [0, 1, 2, 3], TagNamesGpsIfd[0x0005]],
+        ['exif:GPSDifferential', [0, 1], TagNamesGpsIfd[0x001e]],
+        ['exif:GPSStatus', [['A'], ['V']], TagNamesGpsIfd[0x0009]],
+        ['exif:GPSMeasureMode', [['2'], ['3']], TagNamesGpsIfd[0x000a]],
+        ['exif:GPSSpeedRef', [['K'], ['M'], ['N']], TagNamesGpsIfd[0x000c]],
+        ['exif:GPSTrackRef', [['T'], ['M']], TagNamesGpsIfd[0x000e]],
+        ['exif:GPSImgDirectionRef', [['T'], ['M']], TagNamesGpsIfd[0x0010]],
+        ['exif:GPSDestBearingRef', [['T'], ['M']], TagNamesGpsIfd[0x0017]],
+        ['exif:GPSDestDistanceRef', [['K'], ['M'], ['N']], TagNamesGpsIfd[0x0019]],
+        ['exif:SensitivityType', [0, 1, 2, 3, 4, 5, 6, 7], TagNamesExifIfd[0x8830]],
+        ['exifEX:SensitivityType', [0, 1, 2, 3, 4, 5, 6, 7], TagNamesExifIfd[0x8830]],
+        ['exifEX:CompositeImage', [0, 1, 2, 3], TagNamesExifIfd[0xa460]]
+    ]) {
+        it(`should describe ${name} as the Exif tag of the same name`, () => {
+            expect(tag.name).to.equal(name.split(':')[1]);
+            for (const exifValue of exifValues) {
+                expect(XmpTagNames[name](String(exifValue)), exifValue).to.equal(tag.description(exifValue));
+            }
+        });
+    }
 });
+
+function expectUnchanged(name, values) {
+    for (const value of values) {
+        expect(XmpTagNames[name](value), value).to.equal(value);
+    }
+}
