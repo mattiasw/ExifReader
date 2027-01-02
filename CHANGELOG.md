@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `[Raw CFA pattern table data]`, which is now only used for a value that is not
   a complete pattern, is stored with a type wider than a byte, or holds a
   pattern of more than 256 colors.
+- The values that TIFF 6.0 defines for `Compression` and
+  `PhotometricInterpretation` are described in words instead of by their
+  number: `Compression` `2`, `3`, `4`, `5` and `32773`, and
+  `PhotometricInterpretation` `0`, `1`, `3`, `4`, `5` and `8`. An LZW compressed
+  image has `LZW` where it had `5`. It is the same for the XMP tags
+  `tiff:Compression` and `tiff:PhotometricInterpretation`.
 
 ### Fixed
 
@@ -46,6 +52,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   description was one value off: `1`, a full-resolution image, was described as
   `Reduced-resolution image`. The value `0`, which TIFF 6.0 does not define, is
   `Unknown`.
+- `ResolutionUnit` with the value `1` is described as `No absolute unit`, as in
+  TIFF 6.0, instead of `Unknown`. It is the same for the XMP tag.
 
 ## [4.60.1] - 2026-12-28
 

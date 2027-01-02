@@ -31,14 +31,25 @@ export function getOldSubfileTypeDescription(value) {
 export function getCompressionDescription(value) {
     return findTableDescription({
         1: 'Uncompressed',
-        6: 'JPEG compression (thumbnails only)'
+        2: 'CCITT 1D',
+        3: 'CCITT T.4',
+        4: 'CCITT T.6',
+        5: 'LZW',
+        6: 'JPEG compression (thumbnails only)',
+        32773: 'PackBits'
     }, value);
 }
 
 export function getPhotometricInterpretationDescription(value) {
     return findTableDescription({
+        0: 'WhiteIsZero',
+        1: 'BlackIsZero',
         2: 'RGB',
-        6: 'YCbCr'
+        3: 'Palette color',
+        4: 'Transparency mask',
+        5: 'Separated',
+        6: 'YCbCr',
+        8: 'CIE L*a*b*'
     }, value);
 }
 
